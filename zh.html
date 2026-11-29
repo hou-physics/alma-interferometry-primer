@@ -312,9 +312,9 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
 <header class="cover" id="top">
   <div class="cover-in">
     <div class="cover-text">
-      <div class="eyebrow">交互式入门 · ALMA 与毫米波干涉</div>
+      <div class="eyebrow">一份可以动手的入门 · ALMA 与毫米波干涉</div>
       <h1>射电阵列怎样把电波变成图像</h1>
-      <p class="lede">十四个短步骤沿着信号走一遍：从星系发出的毫米波，经过天线、相关器和成像流程，变成数据立方，再变成一个测得的谱线流量。每一步配一张能动手调节的图。</p>
+      <p class="lede">这一页分十四步，跟着星系发出的毫米波走一遍：它被天线接收，经过相关器和成像流程变成数据立方，最后变成一个谱线流量。每一步都有一张可以自己调的图。</p>
       <div class="actions">
         <a class="btn btn-dark" href="#s1">从第 1 步开始<span class="tile"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></a>
         <a class="btn btn-sand" href="#s6">直接跳到合成孔径</a>
@@ -323,7 +323,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
     </div>
     <figure class="cover-fig">
       <canvas id="hero-uv" width="560" height="560" aria-label="40 面天线的阵列在 8 小时内的 uv 覆盖"></canvas>
-      <figcaption><b>一夜的 uv 覆盖。</b>每条弧对应一对天线：从源看过去，地球自转时这对天线的投影画出这条弧。第 3 步讲这种覆盖怎样决定分辨率。</figcaption>
+      <figcaption><b>一夜的 uv 覆盖。</b>每条弧是一对天线。从源的方向看，这对天线的连线随地球自转慢慢转动，画出这条弧。这种覆盖怎样决定图像的分辨率，见第 3 步。</figcaption>
       <div class="read" id="hero-rd">40 面天线 · 780 条基线 · δ = −30° · 8 小时 · H30α，231.9 GHz</div>
     </figure>
   </div>
@@ -481,7 +481,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
       <div><canvas id="f3b" width="96" height="96" aria-label="脏波束"></canvas><div class="cap" id="f3cap">脏波束（点源响应）</div></div>
     </div>
     <div class="read" id="r3"></div>
-    <figcaption>左：每个点是一条基线在某一时刻的投影（实心 = 已经测到，淡色 = 还没转到），地球自转把点连成弧。右：只用已经测到的 uv 点算出的点源响应。按"播放"，时长从一个瞬间增加到 6 小时。开始时只有一个瞬间的 120 个点：中央已经有亮斑，但旁瓣很强，呈斑点状；点沿弧铺开以后，各条基线的条纹互相抵消得更彻底，旁瓣变弱（剩下的由第 6 步的 CLEAN 去除）。选"只看 1 条基线"可以看到单条基线只给出一组条纹，自转让条纹的方向转动。<span class="k2">红</span> = 正，<span class="k1">蓝</span> = 负。换构型时，两张图的形状几乎不变，变的是坐标刻度（左图的 kλ 刻度、右图下方的图宽）：示意阵列在三种构型下是同一个布局整体放大，基线全部变长同样的倍数，所以 uv 覆盖只是按比例放大，合成波束只是按比例缩小。这正是构型的作用：改变分辨率的尺度，不改变波束的形状。同一构型下图宽不随时间变，方便对比。天线位置是随机示意（任意两面相距至少 15 米，因为 12 米的天线不能靠得更近），不是 ALMA 真实站位。</figcaption>
+    <figcaption>左：每个点是一条基线在某一时刻的投影（实心 = 已经测到，淡色 = 还没转到），地球自转把点连成弧。右：只用已经测到的 uv 点算出的点源响应。按"播放"，时长从一个瞬间增加到 6 小时。刚开始只有某一瞬间的 120 个点，中央已经有亮斑，但旁瓣很强，像一片斑点；点沿弧铺开以后，各条基线的条纹互相抵消得更彻底，旁瓣变弱（剩下的由第 6 步的 CLEAN 去除）。选"只看 1 条基线"可以看到单条基线只给出一组条纹，自转让条纹的方向转动。<span class="k2">红</span> = 正，<span class="k1">蓝</span> = 负。换构型时，两张图的形状几乎不变，变的是坐标刻度（左图的 kλ 刻度、右图下方的图宽）：示意阵列在三种构型下是同一个布局整体放大，基线全部变长同样的倍数，所以 uv 覆盖只是按比例放大，合成波束只是按比例缩小。构型改变的就是分辨率的尺度，波束的形状不变。同一构型下图宽不随时间变，方便对比。天线位置是随机示意（任意两面相距至少 15 米，因为 12 米的天线不能靠得更近），不是 ALMA 真实站位。</figcaption>
   </figure>
 </section>
 
@@ -569,26 +569,26 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
     <div class="flow-part" id="flow-gA" role="tabpanel" aria-labelledby="flow-tA">
       <div class="flow-grid flow-gA">
         <div class="flow-p" id="flow-pa"><div class="flow-pt">① 波前到达两面天线</div><canvas id="flow-ca" aria-label="波前到达两面天线"></canvas><p class="flow-pc">同一个波前先碰到一面天线，稍后才碰到另一面。</p></div>
-        <div class="flow-p" id="flow-pb"><div class="flow-pt">② 两面天线的电压</div><canvas id="flow-cb" aria-label="两路电压"></canvas><p class="flow-pc"><span class="k1">蓝线 V₁</span> 和 <span class="k2">红线 V₂</span>：同一个波，各自叠加了天线自己的噪声。<span class="kt">斜线</span>连起同一个波峰。拖动 θ 改变延迟。</p></div>
-        <div class="flow-p flow-pw" id="flow-pp"><div class="flow-pt">③ 旋转的箭头与可见度 <span class="flow-tag">傅里叶正变换</span></div><div class="flow-duo"><canvas id="flow-cp" aria-label="复平面上旋转的两支箭头、乘积点和平均箭头"></canvas><canvas id="flow-cq" aria-label="上：两路电压；下：实部和虚部的时间平均"></canvas></div><p class="flow-pc">每路信号是一支旋转的箭头（<span class="k1">V₁</span>、<span class="k2">V₂</span>）；V₂ 落后一个角度 φ。每个<span class="kn">灰点</span>是 V₁ × V₂* 在一个瞬间的值；它们的平均，即<span class="kv">青色粗箭头</span>，就是可见度。右下：它的实部（<span class="kv">◆</span>）最后停在 cos φ 上。</p></div>
-        <div class="flow-p" id="flow-pe"><div class="flow-pt">④ 落在 uv 平面上</div><canvas id="flow-ce" aria-label="uv 平面上的点"></canvas><p class="flow-pc"><span class="k2">实心点</span>：这条基线在 uv 平面上的位置，B/λ = 116 kλ；<span class="k2">空心圈</span>：它的对称点（−u, −v）。小圆盘复制了 ③ 的<span class="kv">粗箭头</span>：振幅和相位。</p></div>
+        <div class="flow-p" id="flow-pb"><div class="flow-pt">② 两面天线的电压</div><canvas id="flow-cb" aria-label="两路电压"></canvas><p class="flow-pc"><span class="k1">蓝线是 V₁</span>，<span class="k2">红线是 V₂</span>。两条线是同一个波，只是各自加上了本天线的噪声。<span class="kt">斜线</span>连着同一个波峰，拖动 θ，延迟就会变。</p></div>
+        <div class="flow-p flow-pw" id="flow-pp"><div class="flow-pt">③ 旋转的箭头与可见度 <span class="flow-tag">傅里叶正变换</span></div><div class="flow-duo"><canvas id="flow-cp" aria-label="复平面上旋转的两支箭头、乘积点和平均箭头"></canvas><canvas id="flow-cq" aria-label="上：两路电压；下：实部和虚部的时间平均"></canvas></div><p class="flow-pc">把两路信号各画成一支旋转的箭头（<span class="k1">V₁</span>、<span class="k2">V₂</span>），V₂ 比 V₁ 落后一个角度 φ。每个<span class="kn">灰点</span>是某一瞬间 V₁ × V₂* 的值，这些点的平均就是<span class="kv">青色粗箭头</span>，也就是可见度。右下的曲线画的是它的实部（<span class="kv">◆</span>），时间一长就停在 cos φ 上。</p></div>
+        <div class="flow-p" id="flow-pe"><div class="flow-pt">④ 落在 uv 平面上</div><canvas id="flow-ce" aria-label="uv 平面上的点"></canvas><p class="flow-pc"><span class="k2">实心点</span>是这条基线在 uv 平面上的位置，离原点 B/λ = 116 kλ；<span class="k2">空心圈</span>是它的对称点（−u, −v）。小圆盘里画的就是 ③ 的<span class="kv">粗箭头</span>，长度是振幅，方向是相位。</p></div>
       </div>
       <div class="read flow-why" id="flow-why"></div>
-      <p class="flow-cap">拖动“接收机噪声”：调到 0，两条电压只差一个延迟；调大，两条电压越来越不像（真实观测中噪声远大于信号）。③ 的平均值仍会收敛到理论值，只是需要更长的积分时间。这就是积分时间决定灵敏度的原因。平均值的虚部也以同样的方式停在 sin φ 上。</p>
+      <p class="flow-cap">把“接收机噪声”调到 0，两条电压只差一个延迟；调大以后，两条电压越来越不像（真实观测里，噪声比信号大得多）。即便如此，③ 的平均值照样会收敛到理论值，只是要积分更久。积分时间决定灵敏度，道理就在这里。平均值的虚部也一样，最后停在 sin φ 上。</p>
     </div>
 
     <div class="flow-part" id="flow-gB" role="tabpanel" aria-labelledby="flow-tB" hidden>
       <div class="flow-grid flow-gB">
         <div class="flow-p" id="flow-q1"><div class="flow-pt">⑤ uv 覆盖在增长</div><canvas id="flow-c1" aria-label="uv 覆盖"></canvas><p class="flow-pc">每条基线、每个时刻一个点（及其对称点）：<span class="k1">蓝点</span>是已经加入的基线，<span class="k2">红点</span>是这一步刚加入的那条。</p></div>
-        <div class="flow-p" id="flow-q2"><div class="flow-pt">⑥ 同时叠出的脏图 <span class="flow-tag">逆变换</span></div><canvas id="flow-c2" aria-label="脏图"></canvas><p class="flow-pc">⑤ 每多一个点，这里就多叠一张条纹。<span class="kt">带斜线的圆</span>（左下角）是波束：比它小的结构分辨不出来。</p></div>
+        <div class="flow-p" id="flow-q2"><div class="flow-pt">⑥ 同时叠出的脏图 <span class="flow-tag">逆变换</span></div><canvas id="flow-c2" aria-label="脏图"></canvas><p class="flow-pc">⑤ 每多一个点，这里就多叠一张条纹。左下角<span class="kt">带斜线的圆</span>就是波束，比它小的结构在图上分不开。</p></div>
       </div>
       <p class="flow-cap"><span class="km">灰色圆圈</span>是真实源的位置（示意，12 面天线）。用“后退一步 / 前进一步”可以一条一条地看基线加进来。</p>
     </div>
 
     <div class="flow-part" id="flow-gC" role="tabpanel" aria-labelledby="flow-tC" hidden>
       <div class="flow-grid flow-gB">
-        <div class="flow-p" id="flow-q5"><div class="flow-pt">⑥ 脏图 → 残差</div><canvas id="flow-c5" aria-label="CLEAN 过程中的残差图"></canvas><p class="flow-pc">CLEAN 找到最亮的位置（<span class="kt">方框</span>），把那里亮度的 15% 连同它的旁瓣一起减掉，并记下来。剩下的叫残差。</p></div>
-        <div class="flow-p" id="flow-q6"><div class="flow-pt">记下的点（CLEAN 模型）</div><canvas id="flow-c6" aria-label="CLEAN 记下的点"></canvas><p class="flow-pc">减掉的那一份没有扔掉：每个<span class="k2">红点</span>代表“这个位置有这么多亮度”。<span class="k1">蓝点</span>用来修正前面减多了的地方。</p></div>
+        <div class="flow-p" id="flow-q5"><div class="flow-pt">⑥ 脏图 → 残差</div><canvas id="flow-c5" aria-label="CLEAN 过程中的残差图"></canvas><p class="flow-pc">CLEAN 每次找到最亮的位置（<span class="kt">方框</span>），把那里 15% 的亮度连同旁瓣一起减掉，同时记下来。剩下的部分叫残差。</p></div>
+        <div class="flow-p" id="flow-q6"><div class="flow-pt">记下的点（CLEAN 模型）</div><canvas id="flow-c6" aria-label="CLEAN 记下的点"></canvas><p class="flow-pc">减掉的那份并没有丢，而是记在这里：每个<span class="k2">红点</span>表示“这里有这么多亮度”。<span class="k1">蓝点</span>是负值，用来补回前面减多了的地方。</p></div>
         <div class="flow-p" id="flow-q3"><div class="flow-pt">⑦ CLEAN 清除旁瓣</div><canvas id="flow-c3" aria-label="CLEAN 之后的图像"></canvas><p class="flow-pc">把记下的点用光滑的高斯波束（<span class="kt">带斜线的圆</span>）画回去，再加上 ⑥ 剩下的残差。亮度没有丢。</p></div>
         <div class="flow-p" id="flow-q4"><div class="flow-pt">⑧ 叠成数据立方</div><canvas id="flow-c4" aria-label="数据立方"></canvas><p class="flow-pc">每个通道一张图，按速度叠起来。中间的通道最亮，这就是谱线的形状。</p></div>
       </div>
@@ -886,7 +886,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
     <div class="ctrl"><label for="sn-tr">真实流量（以 σ<sub>F</sub> 为单位） <input id="sn-tr" type="range" min="0" max="8" step="0.1" value="3"></label></div>
     <svg id="sn-d" viewBox="0 0 640 220" aria-label="一个源测得的 S/N 的分布与三个档位"></svg>
     <div class="read" id="sn-rd"></div>
-    <figcaption>一个真实流量固定的源，每次观测测到的 S/N 都会因噪声而不同，分布是一个宽度为 1 的高斯（<span class="kt">曲线</span>）。三个区间是三个档位：<span class="km">上限</span>（S/N &lt; 3）、<span class="k1">边缘</span>（3 到 5）、<span class="k2">检出</span>（≥ 5）。拖动真实流量：真实 S/N 为 3 的源，只有约一半的机会被测成 ≥ 3，几乎不会被测成检出。所以“上限”不说明谱线不存在，只说明这份数据不够深：3σ<sub>F</sub> 是“这份数据大概能看到的流量”。纯噪声（真实流量 0）也会给出正负都有的 S/N，这正是无偏测量应有的样子。</figcaption>
+    <figcaption>一个真实流量固定的源，每次观测测到的 S/N 都会因噪声而不同，分布是一个宽度为 1 的高斯（<span class="kt">曲线</span>）。三个区间是三个档位：<span class="km">上限</span>（S/N &lt; 3）、<span class="k1">边缘</span>（3 到 5）、<span class="k2">检出</span>（≥ 5）。拖动真实流量：真实 S/N 为 3 的源，只有约一半的机会被测成 ≥ 3，几乎不会被测成检出。所以“上限”不说明谱线不存在，只说明这份数据不够深：3σ<sub>F</sub> 是“这份数据大概能看到的流量”。纯噪声（真实流量为 0）测出来的 S/N 有正有负，无偏的测量本来就该这样。</figcaption>
   </figure>
 
   
@@ -1821,7 +1821,7 @@ function setupA(){SIG=+$('flow-ns').value;const fac=Math.pow(1+SIG*SIG,2),th=+$(
   {const pd=BASE*Math.sin(th/ARC),deg=360*cyc,wr=((deg%360)+540)%360-180,ul=BASE/LAM;
    $('flow-why').innerHTML=`<b>φ 从哪里来。</b>路程差 B sin θ = ${BASE} m × sin ${th.toFixed(2)}″ = ${(pd*1e3).toFixed(2)} mm = ${cyc.toFixed(2)} 个波长。${cyc>=0?'所以 V₂ 比 V₁ 落后':'源在另一侧，所以 V₂ 比 V₁ 超前，φ 为负：'} φ = 360° × ${cyc.toFixed(2)} = ${deg.toFixed(0)}°，等同于 ${wr.toFixed(0)}°。<br>`+
      `<b>为什么只剩下 φ。</b>V₁ = e<sup>iωt</sup> 和 V₂ = e<sup>i(ωt − φ)</sup> 以同样的角速度 ω 旋转。相关器把 V₁ 乘以 V₂ 的共轭：V₁ × V₂* = e<sup>iωt</sup> × e<sup>−i(ωt − φ)</sup> = e<sup>iφ</sup>。旋转项 ωt 抵消，平均之后只剩下角度 φ：实部 cos φ = ${Math.cos(phi).toFixed(2)}，虚部 sin φ = ${Math.sin(phi).toFixed(2)}。<br>`+
-     `<b>${(ul/1e3).toFixed(0)} kλ 是什么意思。</b>它是以波长为单位的基线长度：B/λ = ${BASE} m ÷ ${(LAM*1e3).toFixed(2)} mm = ${(ul/1e3).toFixed(0)} kλ（k = 千）。这就是 uv 点到原点的距离。这条基线的条纹每隔 1/(B/λ) = ${(ARC/ul).toFixed(2)}″ 重复一次，而 φ = 360° × (B/λ) × θ：uv 点说明这条基线测的是哪一组条纹，φ 说明源落在这组条纹的什么位置。`;}}
+     `<b>${(ul/1e3).toFixed(0)} kλ 是什么意思。</b>它是以波长为单位的基线长度：B/λ = ${BASE} m ÷ ${(LAM*1e3).toFixed(2)} mm = ${(ul/1e3).toFixed(0)} kλ（k = 千）。它也就是 uv 点到原点的距离。这条基线的条纹每隔 1/(B/λ) = ${(ARC/ul).toFixed(2)}″ 重复一次，而 φ = 360° × (B/λ) × θ。可以这样记：uv 点告诉你这条基线量的是哪一组条纹，φ 告诉你源落在这组条纹的哪个位置。`;}}
 const clampv=(v,a)=>Math.max(-a,Math.min(a,v));
 function drawA(t){if(tab!=='A')return;
   const ink=cssv('--ink'),mut=cssv('--muted'),acc=cssv('--accent'),red=cssv('--line'),soft=cssv('--soft'),rule=cssv('--rule');
