@@ -248,6 +248,32 @@ th{font-weight:500;color:var(--muted);font-size:13px}
 .st-text{font-size:15px;line-height:1.65;color:var(--ink2);background:var(--hl);border-radius:12px;padding:12px 16px;min-height:120px}
 .st-text b{color:var(--line);font-weight:600}
 @media (max-width:620px){.st-eq{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);}.st-eq .st-op:nth-of-type(4){display:none}.st-side{grid-template-columns:1fr 1fr}.st-text{grid-column:1/-1}}
+
+/* cover */
+.cover{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:72px 64px;display:grid;gap:64px;scroll-margin-top:56px}
+.cover-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center}
+.cover-text{display:grid;gap:24px;justify-items:start}
+.cover h1{font-size:clamp(48px,6.2vw,80px);line-height:1;letter-spacing:-0.02em;max-width:13ch}
+.byline{display:flex;align-items:center;gap:12px;margin-top:8px;padding-top:20px;border-top:1px solid var(--rule);width:100%}
+.byline .mono{width:40px;height:40px;flex:none;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:var(--f-display);font-size:18px;line-height:1}
+.byline>span:last-child{display:grid}
+.by-name{font-size:16px;line-height:22px;font-weight:500;color:var(--ink)}
+.by-meta{font-size:13px;line-height:18px;color:var(--muted)}
+.cover-fig{background:var(--soft);border:0;border-radius:20px;padding:20px;gap:12px;box-shadow:none}
+.cover-fig canvas{width:100%;height:auto;aspect-ratio:1/1;background:var(--surface);border-radius:12px;image-rendering:auto}
+.cover-fig figcaption{font-size:14px}
+.cover-fig figcaption b{font-weight:500;color:var(--ink)}
+.cover-fig .read{background:var(--surface)}
+.parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;border-top:1px solid var(--rule);padding-top:24px}
+.part{display:grid;align-content:start;gap:2px}
+.part-h{font-family:var(--f-mono);font-size:12px;line-height:16px;color:var(--muted)}
+.part-t{font-family:var(--f-display);font-size:24px;line-height:1.15;color:var(--ink);margin:4px 0 8px}
+.part a{display:grid;grid-template-columns:28px minmax(0,1fr);padding:4px 0;font-size:14px;line-height:20px;color:var(--ink2);text-decoration:none;transition:color .15s var(--ease)}
+.part a b{font-family:var(--f-mono);font-weight:400;font-size:12px;color:var(--muted)}
+.part a:hover{color:var(--ink)}
+#s1{margin-top:48px}
+@media (max-width:900px){.cover{padding-block:40px 48px;gap:48px}.cover-in{grid-template-columns:minmax(0,1fr);gap:32px}.parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.parts{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>(function(){var t='light';try{var s=localStorage.getItem('primer-theme');if(s==='dark'||s==='light')t=s;}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
 
@@ -264,10 +290,39 @@ th{font-weight:500;color:var(--muted);font-size:13px}
     </div>
   </div>
 </nav>
+<header class="cover" id="top">
+  <div class="cover-in">
+    <div class="cover-text">
+      <div class="eyebrow">An interactive primer · ALMA and millimeter interferometry</div>
+      <h1>How a radio array turns waves into images</h1>
+      <p class="lede">Fourteen short steps follow the millimeter wave of a galaxy through the antennas, the correlator and the imaging pipeline, to a data cube and a measured line flux. Every step has a live figure you can change.</p>
+      <div class="actions">
+        <a class="btn btn-dark" href="#s1">Start with step 1<span class="tile"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></a>
+        <a class="btn btn-sand" href="#s6">Jump to aperture synthesis</a>
+      </div>
+      <div class="byline"><span class="mono">ZH</span><span><span class="by-name">Zhengxu Hou</span><span class="by-meta">Author · November 2026</span></span></div>
+    </div>
+    <figure class="cover-fig">
+      <canvas id="hero-uv" width="560" height="560" aria-label="uv coverage of a 40-antenna array over 8 hours"></canvas>
+      <figcaption><b>One night of uv coverage.</b> Each arc is one pair of antennas, seen from the source as the Earth turns. Step 3 shows how this coverage sets the resolution.</figcaption>
+      <div class="read" id="hero-rd">40 antennas · 780 baselines · δ = −30° · 8 hours · H30α, 231.9 GHz</div>
+    </figure>
+  </div>
+  <nav class="parts" aria-label="Parts of the primer">
+    <div class="part"><div class="part-h">Part 1</div><div class="part-t">Antennas and baselines</div>
+      <a href="#s1"><b>1</b>Primary beam</a><a href="#s2"><b>2</b>Baselines and fringes</a><a href="#s3"><b>3</b>uv coverage and resolution</a><a href="#s4"><b>4</b>Largest recoverable scale</a><a href="#s5"><b>5</b>Correlator and channels</a></div>
+    <div class="part"><div class="part-h">Part 2</div><div class="part-t">Making the image</div>
+      <a href="#s6"><b>6</b>Aperture synthesis and CLEAN</a><a href="#s7"><b>7</b>The data cube</a></div>
+    <div class="part"><div class="part-h">Part 3</div><div class="part-t">Measuring a line</div>
+      <a href="#s8"><b>8</b>Units</a><a href="#s9"><b>9</b>Primary-beam correction</a><a href="#s10"><b>10</b>Noise in an aperture</a><a href="#s11"><b>11</b>Baseline fitting</a></div>
+    <div class="part"><div class="part-h">Part 4</div><div class="part-t">Planning an observation</div>
+      <a href="#sens"><b>12</b>Sensitivity</a><a href="#s12"><b>13</b>Mosaics</a><a href="#s13"><b>14</b>Bands and lines</a><a href="#s14"><b>✓</b>Summary</a></div>
+  </nav>
+</header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Contents">
   <div class="toc-h">Contents</div>
-  <a href="#top"><b></b>Introduction</a>
+  <a href="#top"><b></b>Home</a>
   <a href="#s1"><b>1</b>Antenna and primary beam</a>
   <a href="#s2"><b>2</b>Baselines and fringes</a>
   <a href="#s3"><b>3</b>uv coverage and synthesized beam</a>
@@ -294,24 +349,7 @@ th{font-weight:500;color:var(--muted);font-size:13px}
 <div class="wrap">
 
 
-<header class="hero" id="top">
-  <div class="eyebrow">An interactive primer · ALMA and millimeter interferometry</div>
-  <h1>How a radio array turns waves into images</h1>
-  <p class="lede">Fourteen short steps follow the millimeter wave of a galaxy through the antennas, the correlator and the imaging pipeline, to a data cube and a measured line flux. Every step has a live figure you can change.</p>
-  <div class="actions">
-    <a class="btn btn-dark" href="#s1">Start with step 1<span class="tile"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></a>
-    <a class="btn btn-sand" href="#s6">Jump to aperture synthesis</a>
-  </div>
-  <div class="hero-fig">
-    <canvas id="hero-uv" width="560" height="560" aria-label="uv coverage of a 40-antenna array over 8 hours"></canvas>
-    <div class="hf-text">
-      <div class="eyebrow">One night of uv coverage</div>
-      <h3>Each arc is one pair of antennas, seen from the source</h3>
-      <p>Forty antennas form 780 pairs, or baselines. Each baseline measures one pattern of stripes on the sky, set by its length and direction as seen from the source. As the Earth turns, that projection changes and the point traces an arc. Step 3 shows how this coverage sets the resolution of the image.</p>
-      <div class="read" id="hero-rd">40 antennas · 780 baselines · source at δ = −30° · 8 hours · H30α, 231.9 GHz</div>
-    </div>
-  </div>
-</header>
+
 
 <!-- 1 -->
 <section class="st" id="s1">
@@ -512,29 +550,29 @@ th{font-weight:500;color:var(--muted);font-size:13px}
     <div class="flow-part" id="flow-gA" role="tabpanel" aria-labelledby="flow-tA">
       <div class="flow-grid flow-gA">
         <div class="flow-p" id="flow-pa"><div class="flow-pt">① The wavefront reaches two antennas</div><canvas id="flow-ca" aria-label="The wavefront reaches two antennas"></canvas><p class="flow-pc">The same wavefront hits one antenna first and the other a little later.</p></div>
-        <div class="flow-p" id="flow-pb"><div class="flow-pt">② Voltages at the two antennas</div><canvas id="flow-cb" aria-label="The two voltages"></canvas><p class="flow-pc">Both antennas receive the same wave, each with its own noise added: <span class="k1">the blue line is the voltage V₁ of antenna 1</span>, <span class="k2">the red line is the voltage V₂ of antenna 2</span>. Vertical dashed lines mark when the same wave crest appears in the two voltages, and the <span class="kt">slanted line</span> joins them: the crest reaches antenna 1 first and antenna 2 one path difference later. The reference lines move with the signal. Drag θ and the slope of the slanted line changes. Drag "Receiver noise": at 0 the two voltages are identical except for a delay. Turn it up and the two voltages look less and less alike (in real observations the noise is far larger than the signal), but the average in panel ③ still converges to the theoretical value. It only needs a longer integration time.</p></div>
-        <div class="flow-p flow-pw" id="flow-pp"><div class="flow-pt">③ Rotating arrows and the visibility <span class="flow-tag">forward Fourier transform</span></div><div class="flow-duo"><canvas id="flow-cp" aria-label="Two rotating arrows on the complex plane, the product points and the mean arrow"></canvas><canvas id="flow-cq" aria-label="Top: the two voltages; bottom: time averages of the real and imaginary parts"></canvas></div><p class="flow-pc">The signal of each antenna can be pictured as a rotating arrow: <span class="k1">the blue arrow is antenna 1 (V₁)</span>, <span class="k2">the red arrow is antenna 2 (V₂)</span>. The voltage is the projection of the arrow on the real axis (the vertical dashed lines in the left plot, and the curves of the same color at top right). The two arrows rotate at the same rate, with a fixed angle φ between them (<span class="kt">arc</span>). The correlator multiplies one signal by the complex conjugate of the other, so the rotation cancels and only φ remains. Each <span class="kn">gray dot</span> is the product at one instant (with high noise many dots fall outside the plot; they are drawn pinned to the frame, and the average uses all of them). The <span class="kv">thick cyan arrow</span> is the average of these dots, and that is the visibility: real part = cos φ, imaginary part = sin φ. The <span class="km">gray dashed arrow</span> is the theoretical value. The bottom-right plot shows only <span class="kv">the real part of the thick cyan arrow</span>: the <span class="kv">◆</span> on the real axis of the left plot and the <span class="kv">◆</span> at the right end of the <span class="kv">cyan curve</span> at bottom right are the same number. The <span class="km">gray horizontal dashed line</span> is the theoretical value cos φ. At first there are few samples, and the noise makes the ◆ jump left and right. The longer the integration, the steadier the ◆, and it finally settles on cos φ. The imaginary part (the vertical direction of the ◆) behaves the same way but settles on sin φ, so it is not drawn again. This is a schematic: the real signal is a broadband random signal, simplified here to a single frequency.</p></div>
-        <div class="flow-p" id="flow-pe"><div class="flow-pt">④ Landing on the uv plane</div><canvas id="flow-ce" aria-label="Points on the uv plane"></canvas><p class="flow-pc">The <span class="k2">filled red dot</span> is the position of this 150 m baseline on the uv plane, and the <span class="k2">open red circle</span> is its mirror point (−u, −v). The <span class="kv">thick cyan arrow</span> in the small disk is a copy of the <span class="kv">thick cyan arrow</span> in ③: it is the complex number this point "carries", with the length as the amplitude and the angle as the phase. The longer the integration, the less it wobbles, because the average gets steadier. It finally settles on the <span class="km">gray dashed line</span> (the theoretical value).</p></div>
+        <div class="flow-p" id="flow-pb"><div class="flow-pt">② Voltages at the two antennas</div><canvas id="flow-cb" aria-label="The two voltages"></canvas><p class="flow-pc"><span class="k1">Blue V₁</span> and <span class="k2">red V₂</span>: the same wave plus each antenna's own noise. <span class="kt">Slanted lines</span> join the same crest. Drag θ to change the delay.</p></div>
+        <div class="flow-p flow-pw" id="flow-pp"><div class="flow-pt">③ Rotating arrows and the visibility <span class="flow-tag">forward Fourier transform</span></div><div class="flow-duo"><canvas id="flow-cp" aria-label="Two rotating arrows on the complex plane, the product points and the mean arrow"></canvas><canvas id="flow-cq" aria-label="Top: the two voltages; bottom: time averages of the real and imaginary parts"></canvas></div><p class="flow-pc">Each signal is a rotating arrow (<span class="k1">V₁</span>, <span class="k2">V₂</span>). Each <span class="kn">gray dot</span> is one instant of V₁ × V₂*; their average, the <span class="kv">thick cyan arrow</span>, is the visibility. Bottom right: its real part (<span class="kv">◆</span>) settles on cos φ.</p></div>
+        <div class="flow-p" id="flow-pe"><div class="flow-pt">④ Landing on the uv plane</div><canvas id="flow-ce" aria-label="Points on the uv plane"></canvas><p class="flow-pc"><span class="k2">Filled dot</span>: this baseline on the uv plane; <span class="k2">open circle</span>: its mirror (−u, −v). The dial copies the <span class="kv">thick arrow</span> of ③: amplitude and phase.</p></div>
       </div>
-      <p class="flow-cap">Noise makes short-time averages jump around. The longer the integration, the closer the average gets to the theoretical value. This is why the integration time sets the sensitivity.</p>
+      <p class="flow-cap">Drag "Receiver noise": at 0 the two voltages differ only by a delay; turned up, they look less and less alike (in real observations the noise is far larger than the signal). The average in ③ still converges to the theoretical value, it just needs a longer integration. This is why the integration time sets the sensitivity. The correlator multiplies one signal by the complex conjugate of the other, so the common rotation cancels and only the angle φ is left; the imaginary part of the average settles on sin φ in the same way.</p>
     </div>
 
     <div class="flow-part" id="flow-gB" role="tabpanel" aria-labelledby="flow-tB" hidden>
       <div class="flow-grid flow-gB">
         <div class="flow-p" id="flow-q1"><div class="flow-pt">⑤ The uv coverage grows</div><canvas id="flow-c1" aria-label="uv coverage"></canvas><p class="flow-pc">One point (and its mirror point) per baseline per time: <span class="k1">blue dots</span> are baselines already added, and the <span class="k2">red dots</span> are the baseline just added in this step.</p></div>
-        <div class="flow-p" id="flow-q2"><div class="flow-pt">⑥ The dirty image builds up at the same time <span class="flow-tag">inverse transform</span></div><canvas id="flow-c2" aria-label="Dirty image"></canvas><p class="flow-pc">Each new point in ⑤ adds one more fringe pattern here. When all are added, the <span class="kt">hatched circle</span> in the lower-left corner is the beam of this image (the synthesized beam: the central peak of the dirty beam approximated by a Gaussian, here with its mean width; real data give an ellipse). It shows that structure smaller than the beam cannot be resolved.  In the image, <span class="k2">red is positive brightness</span>, <span class="k1">blue is negative brightness</span>, and the <span class="km">gray circle</span> is the position of the true source.</p></div>
+        <div class="flow-p" id="flow-q2"><div class="flow-pt">⑥ The dirty image builds up at the same time <span class="flow-tag">inverse transform</span></div><canvas id="flow-c2" aria-label="Dirty image"></canvas><p class="flow-pc">Each new point in ⑤ adds one fringe pattern here. The <span class="kt">hatched circle</span> (lower left) is the beam: smaller structure is not resolved.</p></div>
       </div>
       <p class="flow-cap">The <span class="km">gray circle</span> is the position of the true source (schematic, 12 antennas). Use "Step back / Step forward" to watch the baselines come in one at a time.</p>
     </div>
 
     <div class="flow-part" id="flow-gC" role="tabpanel" aria-labelledby="flow-tC" hidden>
       <div class="flow-grid flow-gB">
-        <div class="flow-p" id="flow-q5"><div class="flow-pt">⑥ Dirty image → residual</div><canvas id="flow-c5" aria-label="Residual image during CLEAN"></canvas><p class="flow-pc">Start from the final dirty image of tab B: <span class="k2">red is positive brightness</span>, <span class="k1">blue is negative brightness</span> (sidelobes are both positive and negative), and the <span class="km">gray circle</span> is the position of the true source. At each step, CLEAN finds the brightest position here (<span class="kt">box</span>). It subtracts 15% of the brightness there, together with its sidelobes, and moves it to the panel on the right to be recorded. What is left is called the residual. Residual = dirty image − the recorded components spread out by the dirty beam (with sidelobes), that is, "the part not yet explained by the recorded components". At the start nothing is recorded, so the residual is the dirty image itself. The source brightness is moved out bit by bit, the sidelobes disappear with it, and in the end the residual is weak. This schematic has no noise, so it only runs to iteration 60. Real data have noise: when the brightest point in the residual is about as bright as the noise, there is no source left to move, and CLEAN stops (going on would only record noise as sources).</p></div>
-        <div class="flow-p" id="flow-q6"><div class="flow-pt">Recorded components (CLEAN model)</div><canvas id="flow-c6" aria-label="Components recorded by CLEAN"></canvas><p class="flow-pc">The part subtracted in ⑥ is not thrown away. It is recorded here: each <span class="k2">red dot</span> means "this much brightness at this position". When the same position is picked several times, its <span class="k2">red dot</span> grows. Sometimes a negative value is recorded (<span class="k1">blue dot</span>). It corrects places where too much was subtracted earlier at a sidelobe. The <span class="kt">box</span> moves in step with the box in ⑥ and marks where this step records. The <span class="km">gray circle</span> is the position of the true source.</p></div>
-        <div class="flow-p" id="flow-q3"><div class="flow-pt">⑦ CLEAN removes the sidelobes</div><canvas id="flow-c3" aria-label="Image after CLEAN"></canvas><p class="flow-pc">The "recorded components" are drawn back with a smooth Gaussian beam that has no sidelobes (<span class="k2">red blobs</span>, exactly the size of the <span class="kt">hatched circle</span> in the lower-left corner, the beam). Then the residual left in ⑥ is added (weak <span class="k2">red</span>/<span class="k1">blue</span> ripples). No brightness is lost: it moved from ⑥ to the recorded components, and from there it is drawn back into this image.</p></div>
-        <div class="flow-p" id="flow-q4"><div class="flow-pt">⑧ Stacking into a data cube</div><canvas id="flow-c4" aria-label="Data cube"></canvas><p class="flow-pc">One image per frequency channel (the depth of <span class="k2">red</span> in each image shows how bright the line is in that channel), stacked by velocity. The middle channels are the brightest and the outer ones fade. That is the shape of the line.</p></div>
+        <div class="flow-p" id="flow-q5"><div class="flow-pt">⑥ Dirty image → residual</div><canvas id="flow-c5" aria-label="Residual image during CLEAN"></canvas><p class="flow-pc">CLEAN finds the brightest point (<span class="kt">box</span>), subtracts 15% of it with its sidelobes and records it. What is left is the residual.</p></div>
+        <div class="flow-p" id="flow-q6"><div class="flow-pt">Recorded components (CLEAN model)</div><canvas id="flow-c6" aria-label="Components recorded by CLEAN"></canvas><p class="flow-pc">The subtracted parts are kept: each <span class="k2">red dot</span> is "this much brightness here". <span class="k1">Blue dots</span> undo earlier oversubtraction.</p></div>
+        <div class="flow-p" id="flow-q3"><div class="flow-pt">⑦ CLEAN removes the sidelobes</div><canvas id="flow-c3" aria-label="Image after CLEAN"></canvas><p class="flow-pc">The recorded components, redrawn with a smooth Gaussian beam (the <span class="kt">hatched circle</span>), plus the residual from ⑥. No brightness is lost.</p></div>
+        <div class="flow-p" id="flow-q4"><div class="flow-pt">⑧ Stacking into a data cube</div><canvas id="flow-c4" aria-label="Data cube"></canvas><p class="flow-pc">One image per channel, stacked by velocity. The middle channels are brightest: that is the line profile.</p></div>
       </div>
-      <p class="flow-cap">The <span class="km">gray circle</span> is the position of the true source (schematic, 12 antennas).</p>
+      <p class="flow-cap"><span class="k2">Red</span> = positive, <span class="k1">blue</span> = negative, <span class="km">gray circles</span> = true sources (schematic, 12 antennas). Residual = dirty image − the recorded components spread out with the dirty beam (sidelobes included), that is, the part not yet explained. At the start the residual is the dirty image itself. This schematic has no noise, so it stops after 60 iterations; with real data CLEAN stops when the brightest residual is close to the noise, because going on would only record noise as sources.</p>
     </div>
     <figcaption>Schematic: the voltages are a single-frequency sine wave plus noise (the real signal is broadband noise; the principle is the same). The baseline is 150 m long, and the wavelength is that of H30α, 1.29 mm. The array and the sky are random schematics, not real ALMA antenna positions. Only the last box (measuring on the archival cube) is your own work. Everything else is done before the data reach you.</figcaption>
   </figure>
