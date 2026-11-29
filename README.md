@@ -26,3 +26,10 @@ The figures marked "Schematic" use simulated data or random antenna positions. T
 ## Use
 
 The page is one self-contained HTML file (`index.html`). Open it in any modern browser, or serve the folder with any static server. It loads fonts from Google Fonts and needs no build step. Light and dark themes are available from the button in the top bar.
+
+## License
+
+- The text and figures (the teaching content) are licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0), see `LICENSE-CC-BY-4.0.txt`. You may copy, adapt and use them in teaching, including in course material, as long as you credit the source.
+- The code (the HTML, CSS and JavaScript that draw the interactive figures) is licensed under the MIT License, see `LICENSE`.
+
+Suggested credit: "ALMA Interferometry Primer by Zhengxu Hou, https://github.com/hou-physics/alma-interferometry-primer, CC BY 4.0".
