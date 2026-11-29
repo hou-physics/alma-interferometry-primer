@@ -70,7 +70,7 @@ nav.steps{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:
 .theme-btn:hover{background:var(--hl)}
 .theme-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5}
 @media (max-width:640px){.theme-btn .tl{display:none}.theme-btn{padding:0 10px}}
-@media (max-width:420px){.brand span{display:none}}
+@media (max-width:640px){.brand span{display:none}}
 .toc-btn{display:none;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .toc-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5}
 .layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:232px minmax(0,1fr);gap:56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -287,6 +287,11 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
 /* bench panels: label, title, picture and caption each share one row across the panels */
 .sy-panels{row-gap:8px}
 @supports (grid-template-rows:subgrid){.sy-panel{grid-row:span 4;grid-template-rows:subgrid;gap:8px}.sy-panel .sy-cap{padding-bottom:16px}}
+.lang-wrap{position:relative;display:inline-flex;align-items:center}
+.lang-wrap svg{position:absolute;left:10px;width:16px;height:16px;color:var(--ink2);pointer-events:none}
+.lang-wrap select{height:36px;padding:0 28px 0 32px;border-radius:10px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 14px) 16px,calc(100% - 10px) 16px;background-size:4px 4px;background-repeat:no-repeat}
+.lang-wrap select:hover{background-color:var(--hl)}
+@media (max-width:420px){.lang-wrap select{width:44px;padding:0;color:transparent}.lang-wrap select option{color:var(--ink)}}
 </style>
 <script>(function(){var t='light';try{var s=localStorage.getItem('primer-theme');if(s==='dark'||s==='light')t=s;}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
 
@@ -298,6 +303,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
   <div class="nav-in">
     <a class="brand" href="#top" aria-label="ALMA interferometry primer, back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a7.3 7.3 0 0 0 10 10Z"/><path d="m9 15 3-3"/><path d="M17 13a6 6 0 0 0-6-6"/><path d="M21 13A10 10 0 0 0 11 3"/></svg><span>Interferometry primer</span></a>
     <div class="nav-r">
+      <label class="lang-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><select id="lang-sel" aria-label="Language"><option value="index.html" selected>English</option><option value="de.html">Deutsch</option><option value="zh.html">中文</option></select></label>
       <button class="toc-btn" id="toc-btn" type="button" aria-controls="toc" aria-expanded="false"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>Contents</button>
     <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to dark mode"><svg id="theme-ic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="tl" id="theme-tl">Dark</span></button>
     </div>
@@ -527,7 +533,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
     
   </div>
   <h3 class="sy-h" id="s6-flow">From voltages to an image: the aperture-synthesis flow</h3>
-  <p>The strip at the top shows the whole flow and scrolls sideways. The control bar below stays on screen: use "Back / Next" or click a box in the flow directly. The small figure that is working gets a highlighted border, and the step is explained. Tab A follows one baseline from voltages to one visibility: five small figures run on the same clock, and they all change together when you drag θ. Tab B stacks many visibilities into the dirty image. Tab C shows CLEAN and the stacking into a data cube. <span class="k1">Blue boxes</span> are done by the antennas, the correlator and the observatory pipeline. <span class="k2">Red boxes</span> are what you do with the data cube yourself.</p>
+  <p>The strip at the top shows the whole flow and scrolls sideways. The control bar below stays on screen: use "Back / Next" or click a box in the flow directly. The small figure that is working gets a highlighted border, and the step is explained. Tab A follows one baseline from voltages to one visibility: five small figures run on the same clock, and they all change together when you drag θ. Tab B stacks many visibilities into the dirty image. Tab C shows CLEAN and the stacking into a data cube. <span class="k1">Blue boxes</span> are done by the antennas, the correlator and the observatory pipeline. <span><span class="k2">Red boxes</span> are what you do with the data cube yourself.</span></p>
   <figure class="flow-fig">
     <div class="flow-strip" id="flow-strip"><div class="flow-chain" id="flow-chain"></div></div>
     <div class="flow-bar">
@@ -588,7 +594,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
       </div>
       <p class="flow-cap"><span class="k2">Red</span> = positive, <span class="k1">blue</span> = negative, <span class="km">gray circles</span> = true sources (schematic, 12 antennas). Residual = dirty image − the recorded components spread out with the dirty beam (sidelobes included), that is, the part not yet explained. At the start the residual is the dirty image itself. This schematic has no noise, so it stops after 60 iterations; with real data CLEAN stops when the brightest residual is close to the noise, because going on would only record noise as sources.</p>
     </div>
-    <figcaption>Schematic: the voltages are a single-frequency sine wave plus noise (the real signal is broadband noise; the principle is the same). The baseline is 150 m long, and the wavelength is that of H30α, 1.29 mm. The array and the sky are random schematics, not real ALMA antenna positions. Only the last box (measuring on the archival cube) is your own work. Everything else is done before the data reach you.</figcaption>
+    <figcaption>Schematic: the voltages are a single-frequency sine wave plus noise (the real signal is broadband noise; the principle is the same). The baseline is 150 m long, and the wavelength is that of H30α, 1.29 mm. The array and the sky are random schematics, not real ALMA antenna positions. <span>Only the last box (measuring on the archival cube) is your own work. Everything else is done before the data reach you.</span></figcaption>
   </figure>
   <h3 class="sy-h" id="s6-steps">Step by step: how each fringe changes the image</h3>
 <p>Below, 40 baselines are added from short to long, each in a new direction. Each step is written as an equation: <b>image before + fringe of this step = image after</b>. The fringe is first multiplied by the number this baseline measured. A large number gives a strong fringe. A small number gives a faint fringe, and the image barely changes. Compare the two examples, "point source" and "extended source", and see what the same set of baselines does to each.</p>
@@ -803,7 +809,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
     <div class="ctrl"><label for="na">Aperture size (beams) <input id="na" type="range" min="1" max="400" step="1" value="30"></label><label for="nb">Pixels per beam <input id="nb" type="range" min="10" max="60" step="1" value="28"></label></div>
     <svg id="f10" viewBox="0 0 640 214" aria-label="Aperture noise grows with aperture size"></svg>
     <div class="read" id="r10"></div>
-    <figcaption>The noise of a single beam is set to 1. The correct estimate (<span class="k1">blue</span>) grows with the number of beams. Wrongly treating every pixel as independent (<span class="km">gray dashed line</span>) underestimates the noise by a factor √(pixels per beam). Neighboring pixels rise and fall together, so their sum fluctuates more than a sum of independent numbers. Schematic: in real images the beams are not fully independent either. For this reason it is safer to measure the noise directly on the data.</figcaption>
+    <figcaption>The noise of a single beam is set to 1. The correct estimate (<span class="k1">blue</span>) grows with the number of beams. Wrongly treating every pixel as independent (<span class="km">gray dashed line</span>) underestimates the noise by a factor √(pixels per beam). Neighboring pixels rise and fall together, so their sum fluctuates more than a sum of independent numbers. Schematic: in real images the beams are not fully independent either. <span>For this reason it is safer to measure the noise directly on the data.</span></figcaption>
   </figure>
 </section>
 
@@ -922,7 +928,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
   <h2>From the sky to one number</h2>
   <figure>
     <svg id="f14" viewBox="0 0 640 520" aria-label="Overview of the signal chain"></svg>
-    <figcaption>Click any box to jump to its step. <span class="k1">Blue boxes</span> are the parts done by the observatory and the archive. <span class="k2">Red boxes</span> are the steps you carry out on the cube yourself.</figcaption>
+    <figcaption>Click any box to jump to its step. <span class="k1">Blue boxes</span> are the parts done by the observatory and the archive. <span><span class="k2">Red boxes</span> are the steps you carry out on the cube yourself.</span></figcaption>
   </figure>
 </section>
 
@@ -932,6 +938,7 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
 
 </div>
 <script>
+var TEACH=true; /* the build sets this to true for the teaching edition */
 /* icon buttons (lucide shapes); label goes to aria-label and the tooltip */
 var ICON={play:'<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" fill="currentColor" stroke="none"/>',
   pause:'<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
@@ -976,7 +983,7 @@ function f1(){const nu=+$('pbl').value*1e9,D=+$('pbd').value,lam=C/nu,fw=1.13*la
   el('path',{d:p,fill:'none',stroke:'var(--accent)','stroke-width':2},s);
   el('line',{x1:X(fw/2),y1:Y(0.5)-8,x2:X(fw/2),y2:Y(0.5)+8,stroke:'var(--line)','stroke-width':2},s);
   el('text',{x:X(fw/2)+6,y:Y(0.5)-10},s,'Half maximum');
-  el('text',{x:Math.min(X(rc)+6,470),y:46},s,'Response < 0.2, usually masked');
+  el('text',{x:Math.min(X(rc)+6,470),y:46},s,TEACH?'Response < 0.2, usually masked':'Response < 0.2, excluded');
   el('text',{x:335,y:210,'text-anchor':'middle'},s,'Offset from the field center (arcsec)');el('text',{x:14,y:105,'text-anchor':'middle','font-size':11,transform:'rotate(-90 14 105)'},s,'Primary beam (center = 1)');
   $('r1').innerHTML=`λ = ${(lam*1e3).toFixed(2)} mm · primary-beam FWHM <strong>${fw.toFixed(1)}″</strong> · radius at response 0.2 <strong>${rc.toFixed(1)}″</strong> (usable field diameter about ${(2*rc).toFixed(0)}″)`;
   f1b(lam/D*ARC);}
@@ -1571,7 +1578,7 @@ const lines13=[['CO(1–0)',115.2712,'t'],['CS(2–1)',97.9810,'t'],['HCO⁺(1�
 /* 14 summary chain */
 (function(){const s=$('f14');const nodes=[
   ['s1','Antennas collect mm waves','Primary beam: field of view 25″ / 59″','o'],['s2','Pairwise correlation → visibilities','Baseline sets the angular scale','o'],['s5','Correlator splits into channels','Spectral windows, Hanning smoothing','o'],['s3','Many baselines + Earth rotation','Synthesized beam θ ≈ λ/B_max','o'],
-  ['s6','Pipeline imaging + CLEAN','Archived image cubes','o'],['s9','Two files: pbcor cube + response map','Response < 0.2 usually masked','m'],['s7','Moment-0 map → aperture','Region where the line is seen','m'],['s8','Aperture spectrum S(v) = ΣI / A_beam','Unit: Jy','m'],['s11','Linear baseline fit, window integral','F (Jy km/s)','m'],['s10','Noise + baseline + channel correlation','σ_F → F ± σ_F','m']];
+  ['s6','Pipeline imaging + CLEAN','Archived image cubes','o'],['s9','Two files: pbcor cube + response map',TEACH?'Response < 0.2 usually masked':'Response < 0.2 excluded','m'],['s7',TEACH?'Moment-0 map → aperture':'Tracer moment-0 map → aperture',TEACH?'Region where the line is seen':'2σ growth, 5σ seed','m'],['s8','Aperture spectrum S(v) = ΣI / A_beam','Unit: Jy','m'],['s11','Linear baseline fit, window integral','F (Jy km/s)','m'],['s10','Noise + baseline + channel correlation','σ_F → F ± σ_F','m']];
   nodes.forEach((n,i)=>{const col=i<5?0:1,row=i<5?i:i-5,x=col?340:20,y=20+row*100,c=n[3]==='o'?'var(--accent)':'var(--line)';
     const a=el('a',{href:'#'+n[0]},s);el('rect',{x:x,y:y,width:280,height:70,rx:8,fill:'var(--surface)',stroke:c,'stroke-width':1.6},a);
     el('text',{x:x+14,y:y+30,class:'t-ink','font-size':13},a,n[1]);el('text',{x:x+14,y:y+52,'font-size':11},a,n[2]);
@@ -1758,7 +1765,7 @@ const STAGES=[
  ['Clean image','Pipeline imaging','Draw the recorded components (the model) back with a smooth Gaussian beam and add the remaining residual. The result is the clean image (⑦, at the end).',0,['flow-q6','flow-q3'],'','C'],
  ['Every channel','Pipeline imaging','The whole process above is done once for each frequency channel, giving one image per channel (⑧).',0,['flow-q4'],'','C'],
  ['Data cube','ALMA archive','Stacking the images of all channels by velocity gives the data cube. The archive delivers two versions, without and with primary-beam correction, plus the primary-beam response map (⑧).',0,['flow-q4'],'','C'],
- ['Measure F ± σ_F','Your analysis','From here on the work is yours: draw an aperture, extract the spectrum, fit the baseline and integrate, to get the flux and its uncertainty (steps 8 to 12).',1,['flow-q4'],'','C']];
+ TEACH?['Measure F ± σ_F','Your analysis','From here on the work is yours: draw an aperture, extract the spectrum, fit the baseline and integrate, to get the flux and its uncertainty (steps 8 to 12).',1,['flow-q4'],'','C']:['Measure F ± σ_F','This thesis','From here on it is the work of the thesis itself: draw an aperture on the tracer-line map, extract the spectrum, fit the baseline and integrate, to get the flux and its uncertainty (Chapter 4).',1,['flow-q4'],'','C']];
 let cur=0,tab='A';
 const chain=$('flow-chain'),strip=$('flow-strip');
 STAGES.forEach((s,i)=>{if(i){const a=document.createElement('span');a.className='flow-arrow';a.textContent='→';chain.appendChild(a);}
@@ -2158,6 +2165,9 @@ render(1);
   window.addEventListener('scroll',upd,{passive:true});window.addEventListener('hashchange',()=>setTimeout(upd,50));
   window.addEventListener('resize',upd);upd();
 })();
+
+/* language menu: each language is its own page next to this one */
+(function(){const sel=document.getElementById('lang-sel');if(!sel)return;sel.addEventListener('change',()=>{location.href=sel.value+location.hash;});})();
 </script>
 
 </body>

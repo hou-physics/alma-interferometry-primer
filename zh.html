@@ -1,0 +1,2174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="用 ALMA 讲射电干涉的互动入门:主波束、基线、uv 覆盖、合成孔径、CLEAN、数据立方、单位、主波束校正、噪声与灵敏度。">
+<title>ALMA 射电干涉入门</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+img{max-width:100%}
+/* Layout: one reading column that follows a radio signal from the sky to a measured line flux. A sticky bar carries the name, the step strip and the theme switch; each step = eyebrow, serif title, three short notes, one live figure on white paper with a mono readout plate.
+   Direction: patient, exact, quietly warm. World: a dry high-altitude observatory and a student's paper notebook. The figures carry the colour; the chrome stays ink on paper with one yellow marker for "current". */
+:root{
+  --bg:#F8F7F4;        /* page paper */
+  --surface:#FFFFFF;   /* figure sheets */
+  --soft:#EEEAE3;      /* sand panels, canvas ground */
+  --hl:#F2EDE3;        /* quiet note panels */
+  --ink:#1D1C19;       /* primary text */
+  --ink2:#57514A;      /* secondary text */
+  --muted:#7A7268;     /* meta, axis labels */
+  --rule:#E3DED5;      /* hairlines and grid */
+  --brand:#F5D33C;     /* the one marker: current step, key figure */
+  --on-brand:#1D1C19;
+  --btn:#1D1C19; --on-btn:#FFFFFF; /* primary action */
+  /* figure colours (each one means something) */
+  --accent:#2F5EA8;    /* blue: negative values, antenna 1, data points */
+  --line:#C2452E;      /* red: positive values, antenna 2, recombination lines */
+  --tracer:#14786E;    /* teal: the visibility, tracer lines */
+  --noise:#8E867B;     /* warm grey: noise, products */
+  --f-display:"Instrument Serif","Noto Serif SC","Songti SC","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --f-body:"Inter","Noto Sans SC","PingFang SC","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+  --f-mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#161513; --surface:#1C1A18; --soft:#262421; --hl:#221F1C; --ink:#EFE9DE; --ink2:#C2BAAE; --muted:#9A9387; --rule:#34312D;
+  --brand:#EBC632; --on-brand:#1D1C19; --btn:#EFE9DE; --on-btn:#161513;
+  --accent:#8FB1EC; --line:#F0876C; --tracer:#5CC2B5; --noise:#8A847A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161513; --surface:#1C1A18; --soft:#262421; --hl:#221F1C; --ink:#EFE9DE; --ink2:#C2BAAE; --muted:#9A9387; --rule:#34312D;
+  --brand:#EBC632; --on-brand:#1D1C19; --btn:#EFE9DE; --on-btn:#161513;
+  --accent:#8FB1EC; --line:#F0876C; --tracer:#5CC2B5; --noise:#8A847A; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.65;margin:0;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+.wrap{max-width:960px;margin:0 auto;padding-block:0 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;color:var(--ink)}
+h1{font-size:clamp(44px,7vw,72px);line-height:1.02;letter-spacing:-0.02em}
+h2{font-size:clamp(32px,4.4vw,44px);line-height:1.08;letter-spacing:-0.01em}
+p{margin:0}
+a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+.eyebrow{font-family:var(--f-mono);font-size:12px;line-height:16px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.lede{color:var(--ink2);font-size:18px;line-height:1.6;max-width:36rem}
+var{font-family:var(--f-display);font-style:italic;font-size:1.12em}
+
+/* sticky bar: name, step strip, theme switch */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.steps{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.2) blur(8px);-webkit-backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--rule);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.nav-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px}
+.nav-r{display:flex;align-items:center;gap:8px}
+.brand{font-family:var(--f-display);font-size:22px;line-height:1;white-space:nowrap;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px}
+.brand svg{width:20px;height:20px;flex:none}
+.theme-btn{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;transition:background-color .15s var(--ease)}
+.theme-btn:hover{background:var(--hl)}
+.theme-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5}
+@media (max-width:640px){.theme-btn .tl{display:none}.theme-btn{padding:0 10px}}
+@media (max-width:640px){.brand span{display:none}}
+.toc-btn{display:none;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.toc-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5}
+.layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:232px minmax(0,1fr);gap:56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.layout>.wrap{padding-left:0;padding-right:0;margin:0;max-width:840px}
+.toc{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 56px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;padding-block:40px 32px;display:grid;gap:2px;font-size:14px;line-height:20px;scrollbar-width:thin}
+.toc-h{font-family:var(--f-mono);font-size:12px;line-height:16px;color:var(--muted);padding:0 8px 8px}
+.toc a{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:baseline;padding:4px 8px;border-radius:6px;color:var(--ink2);text-decoration:none;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.toc a b{font-family:var(--f-mono);font-weight:400;font-size:12px;color:var(--muted);justify-self:start}
+.toc a.sub{grid-template-columns:40px minmax(0,1fr);padding-left:40px;font-size:13px;line-height:18px}
+.toc a:hover{color:var(--ink);background:var(--soft)}
+.toc a.on{color:var(--ink);background:var(--soft)}
+.toc a.on b{background:var(--brand);color:var(--on-brand);border-radius:4px;padding:0 4px}
+@media (max-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .toc-btn{display:inline-flex}
+  .toc{display:none;position:fixed;z-index:20;top:calc(56px + env(safe-area-inset-top,0px));left:0;bottom:0;width:min(320px,86vw);max-height:none;background:var(--bg);border-right:1px solid var(--rule);padding:24px 12px calc(24px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-shadow:0 8px 24px rgba(29,28,25,.12)}
+  body.toc-open .toc{display:grid;align-content:start}
+}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;text-align:left;gap:24px;padding-block:64px 32px}
+.hero .eyebrow{justify-content:flex-start}
+.hero h1{max-width:20ch}
+.hero .lede{margin-inline:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.btn{display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 20px;border-radius:10px;font:inherit;font-size:16px;font-weight:500;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:background-color .15s var(--ease),transform .12s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn-dark{background:var(--btn);color:var(--on-btn)}
+.btn-dark .tile{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:var(--brand);color:var(--on-brand)}
+.btn-dark .tile svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+.btn-sand{background:var(--soft);color:var(--ink);border-color:var(--rule)}
+.btn-sand:hover{background:var(--hl)}
+.hero-fig{width:100%;margin-top:16px;background:var(--soft);border-radius:20px;padding:24px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center;text-align:left}
+.hero-fig canvas{width:100%;height:auto;aspect-ratio:1/1;max-width:100%;background:var(--surface);border-radius:12px;image-rendering:auto;display:block}
+.hero-fig .hf-text{display:grid;gap:12px}
+.hero-fig .eyebrow{justify-content:flex-start}
+.hero-fig .read{background:var(--surface)}
+.hero-fig h3{font-size:28px;line-height:1.15}
+.hero-fig p{color:var(--ink2);font-size:15px}
+@media (max-width:720px){.hero{padding-block:48px 32px}.hero-fig{grid-template-columns:1fr;padding:16px}}
+
+/* steps */
+section.st{margin-top:80px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;scroll-margin-top:72px}
+section.st>h2{max-width:28ch}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--rule);padding-top:20px}
+.tri{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.tri{grid-template-columns:1fr;gap:16px}}
+.card{font-size:15px;line-height:1.6;color:var(--ink2);min-width:0}
+.card .k{display:block;font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--ink);margin-bottom:8px}
+.card.th{background:var(--hl);border-radius:12px;padding:16px;margin-top:-4px}
+.card.th .k{color:var(--ink)}
+.eq{font-family:var(--f-display);font-size:24px;text-align:center;padding:16px;background:transparent;border-block:1px solid var(--rule);overflow-x:auto;white-space:nowrap}
+.eq small{display:block;font-family:var(--f-body);font-size:13px;line-height:20px;color:var(--muted);white-space:normal;margin-top:8px}
+.two.eq{border-radius:0}
+figure{margin:0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;box-shadow:0 1px 2px rgba(29,28,25,.04)}
+figcaption{font-size:14px;color:var(--ink2);line-height:1.6;max-width:72ch}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;font-size:14px;color:var(--ink2)}
+.ctrl label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%}
+select{max-width:100%}
+@media (max-width:520px){figure{padding:16px}.sy-bench{padding:16px}}
+input[type=range]{width:min(220px,56vw);accent-color:var(--ink)}
+:root[data-theme="dark"] input[type=range]{accent-color:var(--brand)}
+.ctrl select,.ctrl button{font:inherit;font-size:14px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);cursor:pointer;transition:background-color .15s var(--ease)}
+.ctrl button:hover,.ctrl select:hover{background:var(--hl)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.read{font-family:var(--f-mono);font-size:13px;color:var(--ink2);background:var(--soft);border-radius:10px;padding:12px 16px;line-height:1.8;font-variant-numeric:tabular-nums}
+.read strong{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--brand);text-decoration-thickness:3px;text-underline-offset:3px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+svg .t-ink{fill:var(--ink)}
+canvas{display:block;width:100%;max-width:100%;height:auto;border-radius:8px;image-rendering:pixelated}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:620px){.duo{grid-template-columns:1fr}}
+.cap{font-size:12px;line-height:16px;color:var(--muted);text-align:center;font-family:var(--f-mono);margin-top:8px}
+.sym{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;font-size:14px;color:var(--ink2);margin:0;padding:16px 0 0;border-top:1px solid var(--rule)}
+.sym dt{font-family:var(--f-display);font-style:italic;font-size:18px;line-height:22px;color:var(--ink);white-space:nowrap}
+.sym dd{margin:0}
+.sym-h{font-size:14px;font-weight:500;color:var(--ink);grid-column:1/-1}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--rule);padding:8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);font-size:13px}
+.endnote{margin-top:96px;font-size:14px;color:var(--muted);border-top:1px solid var(--rule);padding-top:24px;max-width:72ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* interactive bench */
+.sy-bench{margin-top:24px;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sy-ctrl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--ink2)}
+.sy-ctrl label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%}
+.sy-ctrl select,.sy-ctrl button{font:inherit;font-size:14px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);cursor:pointer;transition:background-color .15s var(--ease)}
+.sy-ctrl button.sy-primary{background:var(--btn);border-color:var(--btn);color:var(--on-btn);font-weight:500}
+.sy-ctrl button:hover,.sy-ctrl select:hover{background:var(--hl)}
+.sy-ctrl button.sy-primary:hover{background:var(--btn)}
+.sy-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
+@media (max-width:460px){.sy-panels{grid-template-columns:1fr}}
+.sy-panel{display:grid;gap:8px;align-content:start;min-width:0}
+.sy-panel .sy-n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.sy-panel h3{margin:0;font-family:var(--f-body);font-size:15px;font-weight:500}
+.sy-panel canvas,.sy-panel svg{width:100%;height:auto;aspect-ratio:1/1;border-radius:8px;border:1px solid var(--rule);background:var(--soft);display:block}
+.sy-panel .sy-cap{font-size:13px;color:var(--ink2);line-height:1.55}
+.sy-read{font-family:var(--f-mono);font-size:13px;color:var(--ink2);background:var(--soft);border-radius:10px;padding:12px 16px;line-height:1.8;font-variant-numeric:tabular-nums}
+.sy-read strong{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--brand);text-decoration-thickness:3px;text-underline-offset:3px}
+.sy-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted)}
+.sy-legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.sy-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:700px){.sy-steps{grid-template-columns:1fr}}
+.sy-step{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px;display:grid;gap:8px;font-size:15px;color:var(--ink2)}
+.sy-step .k{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.sy-try{background:var(--hl);border-radius:12px;padding:16px 20px;font-size:15px;color:var(--ink2)}
+.sy-try ul{margin:8px 0 0;padding-left:1.2em;display:grid;gap:8px}
+.sy-h,section.st{scroll-margin-top:72px}
+#sens .sy-h,#s6 .sy-h{font-family:var(--f-display);font-weight:400;font-size:28px;line-height:1.15;margin:24px 0 0}
+.uvx-duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:620px){.uvx-duo{grid-template-columns:1fr}}
+.uvx-pane{display:grid;gap:8px;min-width:0}
+.uvx-pane canvas,.uvx-pane svg{width:100%;height:auto;aspect-ratio:1/1;border:1px solid var(--rule);border-radius:8px;background:var(--soft);display:block}
+.uvx-cap{font-size:13px;color:var(--ink2);line-height:1.55}
+
+/* flow viewer */
+.flow-fig{--flow-top:calc(56px + env(safe-area-inset-top,0px))}
+.flow-strip{overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 8px;margin:-2px -2px 0}
+.flow-chain{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;width:max-content}
+.flow-box{font:inherit;font-size:13px;line-height:20px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink2);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.flow-box:hover{background:var(--soft);color:var(--ink)}
+.flow-box.flow-us{border-color:color-mix(in srgb,var(--line) 45%,var(--rule))}
+.flow-box.flow-on{background:var(--btn);border-color:var(--btn);color:var(--on-btn)}
+.flow-box.flow-us.flow-on{background:var(--line);border-color:var(--line);color:#fff}
+.flow-box.flow-done{color:var(--muted)}
+.flow-arrow{color:var(--muted);font-size:12px}
+.flow-tag{display:inline-block;font-size:11px;line-height:16px;font-family:var(--f-mono);padding:0 4px;border-radius:4px;background:var(--brand);color:var(--on-brand)}
+.flow-box.flow-on .flow-tag{background:var(--brand);color:var(--on-brand)}
+.flow-bar{position:sticky;top:var(--flow-top);z-index:4;background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:12px;display:grid;gap:8px;box-shadow:0 8px 24px rgba(29,28,25,.06)}
+.flow-barrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px;color:var(--ink2)}
+.flow-barrow[hidden]{display:none!important}
+.flow-barrow label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%}
+.flow-barrow input[type=range]{width:min(200px,48vw)}
+.flow-barrow button,.flow-barrow select{font:inherit;font-size:14px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);cursor:pointer;transition:background-color .15s var(--ease)}
+.flow-barrow button:hover,.flow-barrow select:hover{background:var(--hl)}
+.flow-barrow button:disabled{opacity:.45;cursor:default}
+.flow-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:var(--soft);margin-left:auto}
+.flow-tabs button{border:0;border-radius:6px;background:transparent;height:28px;padding:0 10px}
+.flow-tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(29,28,25,.08)}
+.flow-pos{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.flow-txt{font-size:14px;line-height:1.6;color:var(--ink2);background:var(--hl);border-radius:8px;padding:8px 12px;max-height:7.6em;overflow-y:auto}
+.flow-txt b{margin-right:8px;color:var(--ink);font-weight:500}
+.flow-part{display:grid;gap:8px}
+.flow-part[hidden]{display:none!important}
+.flow-grid{display:grid;gap:12px}
+.flow-gA{grid-template-columns:repeat(6,minmax(0,1fr))}
+.flow-gA>.flow-p{grid-column:span 2}
+.flow-gA>.flow-p:nth-child(-n+2){grid-column:span 3}
+.flow-gA>.flow-pw{grid-column:span 4}
+.flow-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.flow-gB{grid-template-columns:repeat(2,minmax(0,1fr));max-width:680px;width:100%;margin:0 auto}
+.flow-p{border:1px solid var(--rule);border-radius:12px;padding:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;background:var(--surface);min-width:0;transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+.flow-p.flow-hi{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 70%,transparent)}
+.flow-p canvas{width:100%;aspect-ratio:1/1;height:auto;display:block;border-radius:8px;background:var(--soft)}
+.flow-pt{font-size:13px;font-weight:500;line-height:20px;color:var(--ink)}
+.flow-pc{font-size:13px;color:var(--ink2);line-height:1.5;margin:0}
+.k1{color:var(--accent);font-weight:600}.k2{color:var(--line);font-weight:600}.kv{color:var(--tracer);font-weight:600}.kt{color:var(--ink);font-weight:600}.kn{color:var(--noise);font-weight:600}.km{color:var(--muted);font-weight:600;text-decoration:underline dotted}
+.flow-cap{font-size:13px;color:var(--muted)}
+@media (max-width:640px){.flow-gA{grid-template-columns:repeat(4,minmax(0,1fr))}.flow-gA>.flow-p:nth-child(-n+2){grid-column:span 2}.flow-gA>.flow-pw{grid-column:span 4}.flow-gA>.flow-p:nth-child(4){grid-column:2/span 2}.flow-tabs{margin-left:0}}
+@media (max-width:520px){.flow-duo{grid-template-columns:1fr}}
+@media (max-width:360px){.flow-gB{grid-template-columns:1fr}}
+@media (prefers-reduced-motion: reduce){.flow-p{transition:none}}
+
+/* step-by-step synthesis */
+.st-eq{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.st-col{display:grid;gap:4px;min-width:0}
+.st-col canvas,.st-col svg{width:100%;height:auto;aspect-ratio:1/1;border:1px solid var(--rule);border-radius:8px;background:var(--soft);display:block}
+.st-t{font-size:13px;color:var(--muted);text-align:center}
+.st-op{font-family:var(--f-display);font-size:28px;color:var(--muted)}
+.st-side{display:grid;grid-template-columns:112px 112px minmax(0,1fr);gap:12px;align-items:start;margin-top:4px}
+.st-text{font-size:15px;line-height:1.65;color:var(--ink2);background:var(--hl);border-radius:12px;padding:12px 16px;min-height:120px}
+.st-text b{color:var(--line);font-weight:600}
+@media (max-width:620px){.st-eq{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);}.st-eq .st-op:nth-of-type(4){display:none}.st-side{grid-template-columns:1fr 1fr}.st-text{grid-column:1/-1}}
+
+/* cover */
+.cover{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:72px 64px;display:grid;gap:64px;scroll-margin-top:56px}
+.cover-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center}
+.cover-text{display:grid;gap:24px;justify-items:start}
+.cover h1{font-size:clamp(48px,6.2vw,80px);line-height:1;letter-spacing:0;max-width:22ch}
+.byline{display:flex;align-items:center;gap:12px;margin-top:8px;padding-top:20px;border-top:1px solid var(--rule);width:100%}
+.byline .mono{width:40px;height:40px;flex:none;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:var(--f-display);font-size:18px;line-height:1}
+.byline>span:last-child{display:grid}
+.by-name{font-size:16px;line-height:22px;font-weight:500;color:var(--ink)}
+.by-meta{font-size:13px;line-height:18px;color:var(--muted)}
+.cover-fig{background:var(--soft);border:0;border-radius:20px;padding:20px;gap:12px;box-shadow:none}
+.cover-fig canvas{width:100%;height:auto;aspect-ratio:1/1;background:var(--surface);border-radius:12px;image-rendering:auto}
+.cover-fig figcaption{font-size:14px}
+.cover-fig figcaption b{font-weight:500;color:var(--ink)}
+.cover-fig .read{background:var(--surface)}
+.parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;border-top:1px solid var(--rule);padding-top:24px}
+.part{display:grid;align-content:start;gap:2px}
+.part-h{font-family:var(--f-mono);font-size:12px;line-height:16px;color:var(--muted)}
+.part-t{font-family:var(--f-display);font-size:24px;line-height:1.15;color:var(--ink);margin:4px 0 8px}
+.part a{display:grid;grid-template-columns:28px minmax(0,1fr);padding:4px 0;font-size:14px;line-height:20px;color:var(--ink2);text-decoration:none;transition:color .15s var(--ease)}
+.part a b{font-family:var(--f-mono);font-weight:400;font-size:12px;color:var(--muted)}
+.part a:hover{color:var(--ink)}
+#s1{margin-top:48px}
+@media (max-width:900px){.cover{padding-block:40px 48px;gap:48px}.cover-in{grid-template-columns:minmax(0,1fr);gap:32px}.parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.parts{grid-template-columns:minmax(0,1fr)}}
+.flow-why{line-height:1.7}
+.flow-why b{font-family:var(--f-body);font-weight:500;color:var(--ink)}
+
+/* icon buttons */
+button.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.icon-btn svg{width:16px;height:16px;flex:none}
+button.icon-btn.only{width:36px;padding:0}
+.flow-barrow button.icon-btn.only{width:32px}
+.sy-ctrl button.sy-primary.icon-btn svg{stroke-width:2}
+input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
+/* bench panels: label, title, picture and caption each share one row across the panels */
+.sy-panels{row-gap:8px}
+@supports (grid-template-rows:subgrid){.sy-panel{grid-row:span 4;grid-template-rows:subgrid;gap:8px}.sy-panel .sy-cap{padding-bottom:16px}}
+.lang-wrap{position:relative;display:inline-flex;align-items:center}
+.lang-wrap svg{position:absolute;left:10px;width:16px;height:16px;color:var(--ink2);pointer-events:none}
+.lang-wrap select{height:36px;padding:0 28px 0 32px;border-radius:10px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 14px) 16px,calc(100% - 10px) 16px;background-size:4px 4px;background-repeat:no-repeat}
+.lang-wrap select:hover{background-color:var(--hl)}
+@media (max-width:420px){.lang-wrap select{width:44px;padding:0;color:transparent}.lang-wrap select option{color:var(--ink)}}
+</style>
+<script>(function(){var t='light';try{var s=localStorage.getItem('primer-theme');if(s==='dark'||s==='light')t=s;}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+
+
+</head>
+<body>
+<div id="pg">
+<nav class="steps" aria-label="步骤">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="ALMA 射电干涉入门，回到顶部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a7.3 7.3 0 0 0 10 10Z"/><path d="m9 15 3-3"/><path d="M17 13a6 6 0 0 0-6-6"/><path d="M21 13A10 10 0 0 0 11 3"/></svg><span>射电干涉入门</span></a>
+    <div class="nav-r">
+      <label class="lang-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><select id="lang-sel" aria-label="语言"><option value="index.html">English</option><option value="de.html">Deutsch</option><option value="zh.html" selected>中文</option></select></label>
+      <button class="toc-btn" id="toc-btn" type="button" aria-controls="toc" aria-expanded="false"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>目录</button>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="切换到深色模式"><svg id="theme-ic" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="tl" id="theme-tl">深色</span></button>
+    </div>
+  </div>
+</nav>
+<header class="cover" id="top">
+  <div class="cover-in">
+    <div class="cover-text">
+      <div class="eyebrow">交互式入门 · ALMA 与毫米波干涉</div>
+      <h1>射电阵列怎样把电波变成图像</h1>
+      <p class="lede">十四个短步骤沿着信号走一遍：从星系发出的毫米波，经过天线、相关器和成像流程，变成数据立方，再变成一个测得的谱线流量。每一步配一张能动手调节的图。</p>
+      <div class="actions">
+        <a class="btn btn-dark" href="#s1">从第 1 步开始<span class="tile"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></a>
+        <a class="btn btn-sand" href="#s6">直接跳到合成孔径</a>
+      </div>
+      <div class="byline"><span class="mono">ZH</span><span><span class="by-name">Zhengxu Hou</span><span class="by-meta">作者 · 2026 年 11 月</span></span></div>
+    </div>
+    <figure class="cover-fig">
+      <canvas id="hero-uv" width="560" height="560" aria-label="40 面天线的阵列在 8 小时内的 uv 覆盖"></canvas>
+      <figcaption><b>一夜的 uv 覆盖。</b>每条弧对应一对天线：从源看过去，地球自转时这对天线的投影画出这条弧。第 3 步讲这种覆盖怎样决定分辨率。</figcaption>
+      <div class="read" id="hero-rd">40 面天线 · 780 条基线 · δ = −30° · 8 小时 · H30α，231.9 GHz</div>
+    </figure>
+  </div>
+  <nav class="parts" aria-label="本页的四个部分">
+    <div class="part"><div class="part-h">第 1 部分</div><div class="part-t">天线与基线</div>
+      <a href="#s1"><b>1</b>主波束</a><a href="#s2"><b>2</b>基线与条纹</a><a href="#s3"><b>3</b>uv 覆盖与分辨率</a><a href="#s4"><b>4</b>最大可恢复尺度</a><a href="#s5"><b>5</b>相关器与通道</a></div>
+    <div class="part"><div class="part-h">第 2 部分</div><div class="part-t">成像</div>
+      <a href="#s6"><b>6</b>合成孔径与 CLEAN</a><a href="#s7"><b>7</b>数据立方</a></div>
+    <div class="part"><div class="part-h">第 3 部分</div><div class="part-t">测量谱线</div>
+      <a href="#s8"><b>8</b>单位</a><a href="#s9"><b>9</b>主波束校正</a><a href="#s10"><b>10</b>孔径内的噪声</a><a href="#s11"><b>11</b>基线拟合</a></div>
+    <div class="part"><div class="part-h">第 4 部分</div><div class="part-t">规划观测</div>
+      <a href="#sens"><b>12</b>灵敏度</a><a href="#s12"><b>13</b>拼接观测</a><a href="#s13"><b>14</b>波段与谱线</a><a href="#s14"><b>✓</b>总图</a></div>
+  </nav>
+</header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="目录">
+  <div class="toc-h">目录</div>
+  <a href="#top"><b></b>首页</a>
+  <a href="#s1"><b>1</b>天线与主波束</a>
+  <a href="#s2"><b>2</b>基线与条纹</a>
+  <a href="#s3"><b>3</b>uv 覆盖与合成波束</a>
+  <a href="#s4"><b>4</b>最大可恢复尺度</a>
+  <a href="#s5"><b>5</b>相关器与通道</a>
+  <a href="#s6"><b>6</b>合成孔径与 CLEAN</a>
+  <a class="sub" href="#s6-flow"><b>6.1</b>从电压到图像</a>
+  <a class="sub" href="#s6-steps"><b>6.2</b>逐条看条纹</a>
+  <a class="sub" href="#s6-bench"><b>6.3</b>自己加入基线</a>
+  <a href="#s7"><b>7</b>数据立方</a>
+  <a href="#s8"><b>8</b>单位</a>
+  <a href="#s9"><b>9</b>主波束校正</a>
+  <a href="#s10"><b>10</b>孔径内的噪声</a>
+  <a href="#s11"><b>11</b>基线拟合</a>
+  <a href="#sens"><b>12</b>灵敏度</a>
+  <a class="sub" href="#sens-1"><b>12.1</b>辐射计方程</a>
+  <a class="sub" href="#sens-2"><b>12.2</b>从一个通道到一个流量</a>
+  <a class="sub" href="#sens-3"><b>12.3</b>白噪声之外</a>
+  <a class="sub" href="#sens-4"><b>12.4</b>S/N 与上限</a>
+  <a href="#s12"><b>13</b>拼接观测</a>
+  <a href="#s13"><b>14</b>波段与谱线</a>
+  <a href="#s14"><b>✓</b>总图</a>
+</aside>
+<div class="wrap">
+
+
+
+
+<!-- 1 -->
+<section class="st" id="s1">
+  <div class="eyebrow">第 1 步 · 天线与主波束</div>
+  <h2>天线与主波束：一面天线能看多大一块天</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>ALMA 的每面天线是一个直径 12 米的抛物面。它把来自某个方向的毫米波汇聚到焦点上的接收机。它对正前方最灵敏，越偏离中心越不灵敏。这个随方向变化的灵敏度叫主波束（primary beam），也就是一面天线的视场。</div>
+    <div class="card"><span class="k">怎么来的</span>衍射。口径为 <var>D</var> 的天线，无法分辨比 λ/<var>D</var> 更小的角度，也只能在大约这个角度内有效接收。波长越长、天线越小，视场越大。ALMA 的主波束近似高斯形，半高全宽（FWHM）约为 1.13 λ/<var>D</var>。</div>
+    
+  </div>
+  <div class="eq">θ<sub>PB</sub> ≈ 1.13 λ / D<small>θ<sub>PB</sub> 主波束半高全宽（弧度，下图换算成角秒），λ 波长，D 天线直径</small></div>
+  <figure>
+    <div class="ctrl">
+      <label for="pbl">谱线 <select id="pbl"><option value="231.9009">H30α · 231.90 GHz</option><option value="99.0229">H40α · 99.02 GHz</option></select></label>
+      <label for="pbd">天线直径 D <input id="pbd" type="range" min="7" max="15" step="1" value="12"> <span id="pbd-v"></span> 米</label>
+    </div>
+    <svg id="f1" viewBox="0 0 640 210" aria-label="主波束响应随偏离角的变化"></svg>
+    <div class="read" id="r1"></div>
+    <figcaption>曲线是天线响应随偏离视场中心的角度的变化（高斯近似）。<span class="km">灰色区域</span>是响应低于 0.2 的部分。ALMA 主阵列天线直径 12 米，ACA 小天线 7 米。</figcaption>
+  </figure>
+  <p>高斯只是主瓣的近似。圆形口面的真实方向图是衍射图样：中心的主瓣之外，还有一圈圈越来越弱的旁瓣（sidelobe），中间隔着响应为零的暗环。下图用对数纵轴把旁瓣放大出来看。</p>
+  <figure>
+    <svg id="f1b" viewBox="0 0 640 250" aria-label="主波束的主瓣与旁瓣"></svg>
+    <div class="read" id="r1b"></div>
+    <figcaption>示意：均匀照明圆口面的艾里图样（实线，对数纵轴），虚线为上图用的高斯近似。横轴以 λ/D 为单位，读数换算成所选谱线和口径的角秒。0.2 截断（<span class="k2">红色竖线</span>）还在主瓣内部，离第一个零点很远。ALMA 对口面边缘做了照明衰减，真实旁瓣比这里画的还要低一些。另一种旁瓣是脏波束的旁瓣（干涉仪成像造成的），见第 3 步和第 6 步。</figcaption>
+  </figure>
+</section>
+
+<!-- 2 -->
+<section class="st" id="s2">
+  <div class="eyebrow">第 2 步 · 干涉仪与基线</div>
+  <h2>干涉仪与基线：两面天线一起看</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>一面 12 米天线的分辨率只有几十角秒，看不清星系核区。干涉仪把多面天线的信号两两组合。两面天线之间的距离叫基线（baseline），长度 <var>B</var>，从几十米到十几公里。</div>
+    <div class="card"><span class="k">怎么来的</span>同一个波前到达两面天线的时间不同。源偏离指向一个小角度 θ，路程差就是 <var>B</var> sin θ。把两路信号相乘再平均（相关），结果随 θ 呈余弦形明暗变化，叫条纹（fringe）。条纹间距是 λ/<var>B</var>。所以一条基线只对一种角尺度（一个空间频率）敏感。</div>
+    
+  </div>
+  <div class="eq">路程差 = B sin θ,　条纹间距 = λ / B<small>B 基线长度，θ 源偏离指向的角度，λ 波长</small></div>
+  <figure>
+    <div class="ctrl">
+      <label for="bb">基线长度 B (米) <input id="bb" type="range" min="15" max="1000" step="5" value="150"></label>
+      <label for="bt">源偏离 θ (角秒) <input id="bt" type="range" min="-6" max="6" step="0.05" value="1"></label>
+    </div>
+    <div class="duo">
+      <svg id="f2a" viewBox="0 0 300 214" aria-label="两面天线与路程差示意"></svg>
+      <svg id="f2b" viewBox="0 0 300 214" aria-label="条纹随角度变化"></svg>
+    </div>
+    <div class="read" id="r2"></div>
+    <figcaption>左：波前斜着到达两面天线（角度夸大），<span class="k2">红色竖线</span>是路程差 B sin θ。θ 是天线指向的方向（虚线，即视场中心）与源的方向（<span class="k2">红色箭头</span>）之间的夹角；源正好在视场中心时 θ = 0，两面天线同时收到波前，路程差为零。右：H30α（λ = 1.29 mm）下这条基线的条纹，横轴是源的位置，<span class="k2">红点</span>是当前的源。基线越长，条纹越密，能区分的角度越小。</figcaption>
+  </figure>
+  <p>注意 θ 是源的位置，所有基线看到的都一样；"角尺度"指的是条纹间距 λ/B，它随基线长度变。一个有大小的源可以看成许多个点源，基线的输出是它们各自条纹的总和。下图把同一个源同时放在一条长基线和一条短基线下看。</p>
+  <figure>
+    <div class="ctrl">
+      <label for="ss">源的大小（半高全宽，角秒） <input id="ss" type="range" min="0.2" max="20" step="0.1" value="4"></label>
+      <label for="bl">长基线（米） <input id="bl" type="range" min="60" max="1000" step="10" value="150"></label>
+      <label for="bs">短基线（米） <input id="bs" type="range" min="15" max="60" step="1" value="30"></label>
+    </div>
+    <svg id="f2c" viewBox="0 0 640 186" aria-label="长基线看延展源"></svg>
+    <svg id="f2d" viewBox="0 0 640 186" aria-label="短基线看延展源"></svg>
+    <div class="read" id="r2c"></div>
+    <figcaption>示意，H30α（λ = 1.29 mm）。<span class="km">灰色填充</span>是源的亮度分布，<span class="k1">蓝线</span>是这条基线的条纹。源与条纹相乘后，<span class="k2">红色</span>是贡献为正的部分，<span class="k1">蓝色</span>是贡献为负的部分；基线输出正比于两者之差（右侧的柱）。条纹比源细时，正负几乎抵消，长基线"看不到"这个源；条纹比源宽得多时，整个源几乎落在一个亮条纹里，短基线看到大部分流量（条纹只比源宽一点时，看到的只有一部分：默认设置下 4″ 的源、短基线条纹 8.9″，读数约 49%）。把源调小，两条基线都能看到；把源调大，连短基线也开始抵消，这就是最大可恢复尺度（第 4 步）。</figcaption>
+  </figure>
+</section>
+
+<!-- 3 -->
+<section class="st" id="s3">
+  <div class="eyebrow">第 3 步 · uv 覆盖与合成波束</div>
+  <h2>uv 覆盖与合成波束：许多基线拼出一张图</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>ALMA 的主阵列有约 50 面 12 米天线，两两组合有一千多条基线。每条基线在"uv 平面"（以波长为单位的基线投影）上占一个点。地球自转时，基线相对天空的投影在变，这些点画出弧线。</div>
+    <div class="card"><span class="k">怎么来的</span>所有基线合起来，相当于一面"稀疏"的大天线。它对一个点源的响应叫脏波束（dirty beam），中央一个亮斑，周围带旁瓣。把中央亮斑近似成一个椭圆高斯，就是通常说的合成波束（synthesized beam），图像头信息里记的 θ<sub>maj</sub>、θ<sub>min</sub> 就是它，宽度约为 λ/<var>B</var><sub>max</sub>。uv 点在各方向分布不均，所以波束是椭圆，写作 θ<sub>maj</sub> × θ<sub>min</sub>。天线摆得紧凑或分散（阵列构型，configuration），决定分辨率。</div>
+    
+  </div>
+  <p>先看一条基线怎样变成 uv 平面上的一个点。站在源的位置往地面看，两面天线之间的连线（基线）会被"压扁"：只有垂直于视线的那部分起作用，叫投影基线；沿视线的那部分 <var>w</var> 只造成整体的时间延迟。把投影基线拆成东西和南北两个分量，再除以波长，就得到 <var>u</var> 和 <var>v</var>。</p>
+  <div class="eq">u = B<sub>E</sub> ÷ λ,　v = B<sub>N</sub> ÷ λ<small>B<sub>E</sub>、B<sub>N</sub>：投影基线的东西分量和南北分量（米）；λ：波长（米）。u、v 是两个纯数：基线在东西、南北方向上各有多少个波长长</small></div>
+  <div class="note" style="background:var(--hl);border-radius:8px;padding:12px 14px;font-size:14.5px"><b>举例</b>：投影基线的东西分量 B<sub>E</sub> = 77 米，H30α 的 λ = 1.29 毫米。u = 77 ÷ 0.00129 ≈ 59 700，常写作 59.7 kλ（k 表示千）。它的意思是：这条基线在东西方向上有约 60 000 个波长长。条纹间距是它的倒数，1/59 700 弧度 ≈ 3.5″。所以 u 越大，东西方向上的条纹越密。条纹间距为 λ/B 弧度，换成"每弧度有多少条条纹"就是 B/λ，这就是为什么 u、v 也叫空间频率。</div>
+  <figure>
+    <div class="ctrl">
+      <label for="ha">时角 H（小时） <input id="ha" type="range" min="-6" max="6" step="0.1" value="-2"></label>
+      <label for="dec">源的赤纬 δ <input id="dec" type="range" min="-70" max="20" step="1" value="-25"> <span id="dec-v"></span>°</label>
+    </div>
+    <div class="duo">
+      <div><svg id="f3p" viewBox="0 0 260 260" aria-label="三维：基线向垂直于视线的平面投影" style="touch-action:none;cursor:grab"></svg><div class="cap">三维示意（可拖动旋转）：地平面、天空半球、源与视线、垂直于视线的平面</div></div>
+      <div><svg id="f3q" viewBox="0 0 260 260" aria-label="投影基线分解为 u 和 v"></svg><div class="cap">从源看过去：投影基线就是 uv 平面上的一个点</div></div>
+    </div>
+    <div class="read" id="r3p"></div>
+    <figcaption>示意：一条长约 100 米的基线（东 80 米、北 60 米），位于 ALMA 的纬度（−23°），观测 H30α（λ = 1.29 mm）。左：三维示意，可拖动旋转。<span class="km">灰色</span>圆盘是地平面（标了东南西北），上面的细线是天空半球；<span class="k1">蓝色虚线</span>是天赤道，<span class="k1">蓝色细线</span>指向南天极（ALMA 在南纬 23°）。<span class="km">灰色虚线</span>是源在一天里的轨迹，<span class="k1">蓝色实线</span>是指向源的视线。<span class="k2">淡红色方框</span>是垂直于视线的平面，<span class="k2">红色粗线</span>是基线在这个平面上的投影（起作用的部分），两条细虚线标出投影的方向；沿视线的那部分就是 w。右：投影基线的东西分量是 u，南北分量是 v。拖动时角，地球自转让这个点沿椭圆移动；虚线是同一条基线反过来看得到的对称点 (−u, −v)，每条基线一次给出两个点。改变赤纬，椭圆的形状随之改变。</figcaption>
+  </figure>
+  <p>换一个角度看同一件事：一条基线在天空上对应一张条纹图样，在 uv 平面上对应一个点。下面只用一条基线，左右两边是同一个东西的两种画法。</p>
+  <figure>
+    <div class="ctrl">
+      <label for="uvx-len">基线长度（米） <input id="uvx-len" type="range" min="15" max="500" step="1" value="120"></label>
+      <label for="uvx-dir">基线方向 <input id="uvx-dir" type="range" min="0" max="180" step="1" value="30"></label>
+      <button id="uvx-play" type="button">地球自转</button>
+    </div>
+    <div class="uvx-duo">
+      <div class="uvx-pane"><canvas id="uvx-sky" width="240" height="240" aria-label="天空坐标中的条纹图样"></canvas><div class="uvx-cap">天空（空间坐标 l, m，±8″）：这条基线的条纹图样。箭头沿条纹的法线方向，条纹越密，箭头越长。</div></div>
+      <div class="uvx-pane"><svg id="uvx-uv" viewBox="0 0 240 240" aria-label="uv 平面中的对应点"></svg><div class="uvx-cap">uv 平面（空间频率）：同一张条纹图只是一个点和它的对称点。同一支箭头从原点画出。</div></div>
+    </div>
+    <div class="read" id="uvx-rd"></div>
+    <figcaption>示意，H30α（λ = 1.29 mm）。条纹图样画在天空的空间坐标上；uv 点只是这张图的"标签"：离原点的距离 = 每角秒有多少条条纹，方向 = 条纹的法线方向。基线越长，条纹越密，点离原点越远。按"地球自转"，基线方向慢慢转动：左边的条纹跟着转，右边的点画出一段弧（淡色是走过的轨迹），这就是 uv 轨迹的来历。这里为了简单，只转动基线方向、长度不变，所以画出的是圆弧；真实的投影长度也会随时角变化，轨迹是椭圆（见上一张三维图右边的 uv 图）。</figcaption>
+  </figure>
+  <div class="eq">θ<sub>beam</sub> ≈ λ / B<sub>max</sub><small>B<sub>max</sub> 最长基线；ALMA 实际给出的波束还取决于加权方式，这里取量级</small></div>
+  <figure>
+    <div class="ctrl"><label for="cfg">阵列构型 <select id="cfg"><option value="160">紧凑（最长基线约 150 米）</option><option value="780" selected>中等（约 640 米）</option><option value="3600">延展（约 3 公里）</option></select></label>
+      <label for="f3m">显示 <select id="f3m"><option value="all" selected>全部 120 条基线</option><option value="one">只看 1 条基线</option></select></label></div>
+    <div class="ctrl"><label for="f3h">已观测时长 <input id="f3h" type="range" min="1" max="25" step="1" value="25"></label> <button id="f3go" type="button">▶ 播放地球自转</button></div>
+    <div class="duo">
+      <div><svg id="f3a" viewBox="0 0 260 260" aria-label="uv 覆盖"></svg><div class="cap" id="f3acap">uv 覆盖（示意，16 面天线）</div></div>
+      <div><canvas id="f3b" width="96" height="96" aria-label="脏波束"></canvas><div class="cap" id="f3cap">脏波束（点源响应）</div></div>
+    </div>
+    <div class="read" id="r3"></div>
+    <figcaption>左：每个点是一条基线在某一时刻的投影（实心 = 已经测到，淡色 = 还没转到），地球自转把点连成弧。右：只用已经测到的 uv 点算出的点源响应。按"播放"，时长从一个瞬间增加到 6 小时。开始时只有一个瞬间的 120 个点：中央已经有亮斑，但旁瓣很强，呈斑点状；点沿弧铺开以后，各条基线的条纹互相抵消得更彻底，旁瓣变弱（剩下的由第 6 步的 CLEAN 去除）。选"只看 1 条基线"可以看到单条基线只给出一组条纹，自转让条纹的方向转动。<span class="k2">红</span> = 正，<span class="k1">蓝</span> = 负。换构型时，两张图的形状几乎不变，变的是坐标刻度（左图的 kλ 刻度、右图下方的图宽）：示意阵列在三种构型下是同一个布局整体放大，基线全部变长同样的倍数，所以 uv 覆盖只是按比例放大，合成波束只是按比例缩小。这正是构型的作用：改变分辨率的尺度，不改变波束的形状。同一构型下图宽不随时间变，方便对比。天线位置是随机示意（任意两面相距至少 15 米，因为 12 米的天线不能靠得更近），不是 ALMA 真实站位。</figcaption>
+  </figure>
+</section>
+
+<!-- 4 -->
+<section class="st" id="s4">
+  <div class="eyebrow">第 4 步 · 最大可恢复尺度</div>
+  <h2>最大可恢复尺度：干涉仪看不见太大、太平滑的结构</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>两面天线不能靠得比天线直径更近，所以总有一条最短基线 <var>B</var><sub>min</sub>。这里说的"平滑"，指亮度在天空上变化得很慢：要走过很大的角距离，亮度才有明显的高低。例如一个星系盘，亮度在十几角秒内只是缓缓变暗，没有尖锐的边缘或小结构。一条基线只对间距约 λ/<var>B</var> 的明暗条纹敏感。如果亮度的起伏比 λ/<var>B</var><sub>min</sub> 还慢，最短的基线也嫌太长，没有任何基线对它敏感，它在图上会消失。能被恢复的最大尺度叫最大可恢复尺度（maximum recoverable scale）。</div>
+    <div class="card"><span class="k">怎么来的</span>一条基线测的是天空亮度<b>随位置的起伏</b>：它把天空和一组明暗相间的条纹比对，只对"这里亮、那里暗"的差别有反应。它测不到<b>整个源的亮度加在一起是多少</b>，也就是总流量。总流量对应 uv 平面的中心点（基线长度为零），两面天线不可能放在同一个位置，所以这一点永远测不到。中心点周围的一圈也是空的：天线之间至少相距约 15 米，所以没有比 15 米更短的基线；uv 平面上离中心比 B<sub>min</sub>/λ 更近的地方一个点也没有（第 3 步 uv 覆盖图中间的空洞）。这一圈对应的是最粗的条纹，也就是起伏最慢、尺度最大的结构。结果是：一个均匀铺开的大结构，在干涉图上几乎消失，只剩它边缘亮度变化的地方。补救办法是加 ACA 7 米阵列（更短的基线）和单天线总功率观测（直接测总流量），合称 short spacing。</div>
+    
+  </div>
+  <figure>
+    <div class="ctrl">
+      <label for="ms">源的宽度 s (角秒) <input id="ms" type="range" min="0.5" max="30" step="0.5" value="4"> <span id="ms-v"></span>″</label>
+      <label for="ml">最大可恢复尺度 L (角秒) <input id="ml" type="range" min="1" max="20" step="0.5" value="6"> <span id="ml-v"></span>″</label>
+    </div>
+    <svg id="f4" viewBox="0 0 640 236" aria-label="大尺度结构被滤掉"></svg>
+    <div class="read" id="r4"></div>
+    <figcaption>一维示意。虚线是天空中真实的高斯源，实线是干涉仪"看到"的样子：比 L 更平滑的成分被去掉，峰值降低，两侧出现负的凹陷，整条曲线的总面积为零。源越宽（相对 L），丢得越多。</figcaption>
+  </figure>
+</section>
+
+<!-- 5 -->
+<section class="st" id="s5">
+  <div class="eyebrow">第 5 步 · 相关器、谱窗与通道</div>
+  <h2>相关器、谱窗与通道：光谱是怎么来的</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>相关器是一台专用计算机，把每对天线的信号相乘平均。它同时把接收到的频段切成许多窄格，每格是一个通道（channel）。ALMA 一次能同时记录几个各约 2 GHz 宽的频段，叫谱窗（spectral window）。</div>
+    <div class="card"><span class="k">怎么来的</span>相关器在时间上做相关，再做傅里叶变换得到频谱。有限长度的变换会让每个通道"漏"到邻近通道，所以要加一个窗函数。ALMA 默认用 Hanning 平滑，结果是相邻通道的噪声相关：真正的频率分辨率比通道间距宽，大约两倍。</div>
+    
+  </div>
+  <figure>
+    <div class="ctrl"><label for="hn"><input id="hn" type="checkbox" checked> Hanning 平滑</label><button id="hr" type="button">重新生成噪声</button></div>
+    <svg id="f5" viewBox="0 0 640 190" aria-label="白噪声与 Hanning 平滑后的噪声"></svg>
+    <div class="read" id="r5"></div>
+    <figcaption>一段纯噪声谱。Hanning 平滑把每个通道与左右邻居按 0.25、0.5、0.25 加权平均，谱变得更"顺滑"：相邻通道不再独立。理想的 Hanning 平滑给出 ρ(1) ≈ 0.67；真实存档数据常常还经过通道合并。</figcaption>
+  </figure>
+  <dl class="sym"><span class="sym-h">符号</span><dt>ρ(k)</dt><dd>相隔 k 个通道的两个通道，噪声之间的相关系数（0 表示独立，1 表示完全相同）</dd><dt>Δv</dt><dd>通道宽度，以速度表示（km/s）</dd></dl>
+</section>
+
+<!-- 6 -->
+<section class="st" id="s6">
+  <div class="eyebrow">第 6 步 · 从可见度到图像</div>
+  <h2>从可见度到图像：合成孔径、脏图与 CLEAN</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>相关器输出的每个数叫可见度（visibility）：某条基线、某个时刻、某个通道上测到的一个复数，它是天空亮度分布在一个空间频率上的傅里叶分量。存档里的原始数据就是数以亿计的可见度。</div>
+    <div class="card"><span class="k">怎么来的</span>把可见度做傅里叶变换，得到“脏图”（dirty image）：真实天空与脏波束的卷积，带着旁瓣。CLEAN 算法反复找图上最亮的点，在那里减去一个按比例缩小的脏波束，记下位置。最后把这些点用干净的高斯波束（即合成波束）重新铺回去，加上残差，得到“干净图”。</div>
+    
+  </div>
+  <h3 class="sy-h" id="s6-flow">从电压到图像：合成孔径的流程</h3>
+  <p>最上面一条是整条流程，可以左右滑动。下面的控制条会一直停在屏幕上：用“上一步 / 下一步”或直接点流程里的一格，正在工作的小图会加亮边框，并给出这一步的说明。A 页是一条基线从电压到一个可见度，五张小图在同一个时钟下同时运行，拖动 θ 它们会一起变化；B 页是许多可见度叠成脏图；C 页是 CLEAN 和叠成数据立方。<span class="k1">蓝格</span>由天线、相关器和天文台流水线完成。<span><span class="k2">红格</span>是你自己在数据立方上做的。</span></p>
+  <figure class="flow-fig">
+    <div class="flow-strip" id="flow-strip"><div class="flow-chain" id="flow-chain"></div></div>
+    <div class="flow-bar">
+      <div class="flow-barrow">
+        <button id="flow-prev" type="button">上一步</button>
+        <button id="flow-next" type="button">下一步</button>
+        <span id="flow-pos" class="flow-pos"></span>
+        <div class="flow-tabs" role="tablist" aria-label="流程的三部分">
+          <button id="flow-tA" type="button" role="tab" aria-selected="true">A 信号 → 可见度</button>
+          <button id="flow-tB" type="button" role="tab" aria-selected="false">B 可见度 → 脏图</button>
+          <button id="flow-tC" type="button" role="tab" aria-selected="false">C 脏图 → 数据立方</button>
+        </div>
+      </div>
+      <div class="flow-barrow" id="flow-ctlA">
+        <label for="flow-th">源偏离视场中心 θ <input id="flow-th" type="range" min="-3" max="3" step="0.05" value="1.2"> <span id="flow-thv">1.20</span>″</label>
+        <label for="flow-ns">接收机噪声 <input id="flow-ns" type="range" min="0" max="3" step="0.1" value="1"> <span id="flow-nsv">1.0</span> × 信号</label>
+        <label for="flow-spd">播放速度 <input id="flow-spd" type="range" min="0.05" max="1" step="0.05" value="0.2"> <span id="flow-spdv">0.20</span>×</label>
+        <button id="flow-ap" type="button">暂停</button>
+        <button id="flow-ar" type="button">重新播放</button>
+        <span class="flow-pos" id="flow-ra"></span>
+      </div>
+      <div class="flow-barrow" id="flow-ctlB" hidden>
+        <button id="flow-bp" type="button">播放</button>
+        <button id="flow-bb" type="button">后退一步</button>
+        <button id="flow-bs" type="button">前进一步</button>
+        <button id="flow-br" type="button">重新开始</button>
+        <label for="flow-bspd">速度 <select id="flow-bspd"><option value="2">慢</option><option value="1" selected>中</option><option value="0.5">快</option></select></label>
+        <span class="flow-pos" id="flow-rb"></span>
+      </div>
+      <div class="flow-txt"><b id="flow-who"></b><span id="flow-say"></span></div>
+    </div>
+
+    <div class="flow-part" id="flow-gA" role="tabpanel" aria-labelledby="flow-tA">
+      <div class="flow-grid flow-gA">
+        <div class="flow-p" id="flow-pa"><div class="flow-pt">① 波前到达两面天线</div><canvas id="flow-ca" aria-label="波前到达两面天线"></canvas><p class="flow-pc">同一个波前先碰到一面天线，稍后才碰到另一面。</p></div>
+        <div class="flow-p" id="flow-pb"><div class="flow-pt">② 两面天线的电压</div><canvas id="flow-cb" aria-label="两路电压"></canvas><p class="flow-pc"><span class="k1">蓝线 V₁</span> 和 <span class="k2">红线 V₂</span>：同一个波，各自叠加了天线自己的噪声。<span class="kt">斜线</span>连起同一个波峰。拖动 θ 改变延迟。</p></div>
+        <div class="flow-p flow-pw" id="flow-pp"><div class="flow-pt">③ 旋转的箭头与可见度 <span class="flow-tag">傅里叶正变换</span></div><div class="flow-duo"><canvas id="flow-cp" aria-label="复平面上旋转的两支箭头、乘积点和平均箭头"></canvas><canvas id="flow-cq" aria-label="上：两路电压；下：实部和虚部的时间平均"></canvas></div><p class="flow-pc">每路信号是一支旋转的箭头（<span class="k1">V₁</span>、<span class="k2">V₂</span>）；V₂ 落后一个角度 φ。每个<span class="kn">灰点</span>是 V₁ × V₂* 在一个瞬间的值；它们的平均，即<span class="kv">青色粗箭头</span>，就是可见度。右下：它的实部（<span class="kv">◆</span>）最后停在 cos φ 上。</p></div>
+        <div class="flow-p" id="flow-pe"><div class="flow-pt">④ 落在 uv 平面上</div><canvas id="flow-ce" aria-label="uv 平面上的点"></canvas><p class="flow-pc"><span class="k2">实心点</span>：这条基线在 uv 平面上的位置，B/λ = 116 kλ；<span class="k2">空心圈</span>：它的对称点（−u, −v）。小圆盘复制了 ③ 的<span class="kv">粗箭头</span>：振幅和相位。</p></div>
+      </div>
+      <div class="read flow-why" id="flow-why"></div>
+      <p class="flow-cap">拖动“接收机噪声”：调到 0，两条电压只差一个延迟；调大，两条电压越来越不像（真实观测中噪声远大于信号）。③ 的平均值仍会收敛到理论值，只是需要更长的积分时间。这就是积分时间决定灵敏度的原因。平均值的虚部也以同样的方式停在 sin φ 上。</p>
+    </div>
+
+    <div class="flow-part" id="flow-gB" role="tabpanel" aria-labelledby="flow-tB" hidden>
+      <div class="flow-grid flow-gB">
+        <div class="flow-p" id="flow-q1"><div class="flow-pt">⑤ uv 覆盖在增长</div><canvas id="flow-c1" aria-label="uv 覆盖"></canvas><p class="flow-pc">每条基线、每个时刻一个点（及其对称点）：<span class="k1">蓝点</span>是已经加入的基线，<span class="k2">红点</span>是这一步刚加入的那条。</p></div>
+        <div class="flow-p" id="flow-q2"><div class="flow-pt">⑥ 同时叠出的脏图 <span class="flow-tag">逆变换</span></div><canvas id="flow-c2" aria-label="脏图"></canvas><p class="flow-pc">⑤ 每多一个点，这里就多叠一张条纹。<span class="kt">带斜线的圆</span>（左下角）是波束：比它小的结构分辨不出来。</p></div>
+      </div>
+      <p class="flow-cap"><span class="km">灰色圆圈</span>是真实源的位置（示意，12 面天线）。用“后退一步 / 前进一步”可以一条一条地看基线加进来。</p>
+    </div>
+
+    <div class="flow-part" id="flow-gC" role="tabpanel" aria-labelledby="flow-tC" hidden>
+      <div class="flow-grid flow-gB">
+        <div class="flow-p" id="flow-q5"><div class="flow-pt">⑥ 脏图 → 残差</div><canvas id="flow-c5" aria-label="CLEAN 过程中的残差图"></canvas><p class="flow-pc">CLEAN 找到最亮的位置（<span class="kt">方框</span>），把那里亮度的 15% 连同它的旁瓣一起减掉，并记下来。剩下的叫残差。</p></div>
+        <div class="flow-p" id="flow-q6"><div class="flow-pt">记下的点（CLEAN 模型）</div><canvas id="flow-c6" aria-label="CLEAN 记下的点"></canvas><p class="flow-pc">减掉的那一份没有扔掉：每个<span class="k2">红点</span>代表“这个位置有这么多亮度”。<span class="k1">蓝点</span>用来修正前面减多了的地方。</p></div>
+        <div class="flow-p" id="flow-q3"><div class="flow-pt">⑦ CLEAN 清除旁瓣</div><canvas id="flow-c3" aria-label="CLEAN 之后的图像"></canvas><p class="flow-pc">把记下的点用光滑的高斯波束（<span class="kt">带斜线的圆</span>）画回去，再加上 ⑥ 剩下的残差。亮度没有丢。</p></div>
+        <div class="flow-p" id="flow-q4"><div class="flow-pt">⑧ 叠成数据立方</div><canvas id="flow-c4" aria-label="数据立方"></canvas><p class="flow-pc">每个通道一张图，按速度叠起来。中间的通道最亮，这就是谱线的形状。</p></div>
+      </div>
+      <p class="flow-cap"><span class="k2">红</span> = 正，<span class="k1">蓝</span> = 负，<span class="km">灰色圆圈</span> = 真实源（示意，12 面天线）。残差 = 脏图 − 记下的点按脏波束（带旁瓣）展开的图样，也就是还没被解释掉的部分。开始时残差就是脏图本身。这个示意没有加噪声，所以只演示到第 60 次；真实数据有噪声，残差里最亮的地方和噪声差不多时，CLEAN 就停止，因为再继续只会把噪声当成源记下来。</p>
+    </div>
+    <figcaption>示意：电压用单一频率的正弦波加噪声表示（真实信号是宽带噪声，道理相同）。基线长 150 米，波长取 H30α 的 1.29 毫米。阵列和天空为随机示意，不是 ALMA 真实站位。<span>只有最后一格（在存档立方体上测量）是你自己做的，其余都在数据交到你手上之前完成。</span></figcaption>
+  </figure>
+  <h3 class="sy-h" id="s6-steps">一步一步看：每条条纹怎样改变图像</h3>
+<p>下面用 40 条基线，从短到长、每次换一个方向。每一步都摆成一个等式：<b>加之前的图 + 这一步的条纹 = 加之后的图</b>。条纹先乘以这条基线测到的数：测到的数大，条纹就深；测到的数小，条纹就淡，图几乎不变。对照“点源”和“延展源”两个例子，看同一套基线对它们做了什么。</p>
+<figure>
+  <div class="ctrl">
+    <label for="st-ex">例子 <select id="st-ex"><option value="pt" selected>点源</option><option value="ext">延展源（半高全宽 5″）</option></select></label>
+    <button id="st-prev" type="button">上一步</button>
+    <button id="st-next" type="button">下一步</button>
+    <button id="st-play" type="button">自动播放</button>
+    <button id="st-reset" type="button">重新开始</button>
+    <label for="st-speed">每步 <input id="st-speed" type="range" min="1" max="6" step="0.5" value="3"> <span id="st-speed-v">3</span> 秒</label>
+    <span id="st-count" style="font-family:var(--f-mono);font-size:13px;color:var(--muted)"></span>
+  </div>
+  <div class="st-eq">
+    <div class="st-col"><div class="st-t">加之前</div><canvas id="st-before" width="200" height="200" aria-label="这一步之前的图像"></canvas></div>
+    <div class="st-op">+</div>
+    <div class="st-col"><div class="st-t" id="st-mid-t">这一步的条纹</div><canvas id="st-fr" width="200" height="200" aria-label="这一步加入的条纹"></canvas></div>
+    <div class="st-op">=</div>
+    <div class="st-col"><div class="st-t">加之后</div><canvas id="st-after" width="200" height="200" aria-label="这一步之后的图像"></canvas></div>
+  </div>
+  <div class="st-side">
+    <div class="st-col st-small"><div class="st-t">真实天空</div><canvas id="st-sky" width="120" height="120" aria-label="真实天空"></canvas></div>
+    <div class="st-col st-small"><div class="st-t">已用的 uv 点</div><svg id="st-uv" viewBox="0 0 120 120" aria-label="已用的 uv 点"></svg></div>
+    <div class="st-text" id="st-txt"></div>
+  </div>
+  <figcaption>示意，视场 ±8″，H30α。每一步的三张大图用同一个颜色刻度（<span class="k2">红</span>正<span class="k1">蓝</span>负），所以条纹的深浅直接反映它对图像改变了多少。进入下一步时，“加之后”一格会先显示加之前的图，再让这一步的条纹逐渐叠上去，看清图像是怎样一点点变过来的。<span class="km">灰色圆圈</span>是真实源的位置。uv 图里<span class="k2">红点</span>是这一步的基线，<span class="km">灰点</span>是之前用过的。</figcaption>
+</figure>
+<h3 class="sy-h" id="s6-bench">互动：一条一条加入基线</h3>
+<p>相关器的每个输出，是“天空和一张条纹图样有多吻合”。成像就是把所有条纹图样按测到的数值叠加。下面的演示把这个过程拆开：按按钮加入基线，看图像怎样从一团模糊收拢成真实的源。读完再看下面的 CLEAN 图。</p>
+<div class="sy-bench">
+  <div class="sy-ctrl">
+    <label for="sy-sky">天空 <select id="sy-sky">
+      <option value="one">一个点源</option>
+      <option value="two" selected>两个点源</option>
+      <option value="three">三个点源（亮度不同）</option>
+      <option value="ext">一个点源 + 一个延展源</option>
+    </select></label>
+    <label for="sy-ord">基线顺序（改动后从头开始） <select id="sy-ord">
+      <option value="rand" selected>随机</option>
+      <option value="short">从短到长</option>
+      <option value="long">从长到短</option>
+    </select></label>
+    <label for="sy-rot">地球自转（改动后从头开始） <select id="sy-rot">
+      <option value="0">关（每条基线 1 次测量）</option>
+      <option value="1" selected>开（每条基线 6 次测量）</option>
+    </select></label>
+  </div>
+  <div class="sy-ctrl">
+    <button id="sy-b1" class="sy-primary" type="button">加 1 条基线</button>
+    <button id="sy-b10" type="button">加 10 条</button>
+    <button id="sy-ball" type="button">加完全部</button>
+    <button id="sy-play" type="button">自动播放</button>
+    <button id="sy-reset" type="button">重新开始</button>
+    <label for="sy-show"><input id="sy-show" type="checkbox" checked> 显示真实天空</label>
+  </div>
+
+  <div class="sy-panels">
+    <div class="sy-panel">
+      <span class="sy-n">① 真实天空</span><h3>我们想得到的</h3>
+      <canvas id="sy-cSky" width="160" height="160" aria-label="真实天空"></canvas>
+      <p class="sy-cap">视场 ±8″。实际观测中这张图是未知的，可以取消勾选把它藏起来。</p>
+    </div>
+    <div class="sy-panel">
+      <span class="sy-n">② 刚加入的这对天线</span><h3>它的条纹图样</h3>
+      <canvas id="sy-cFr" width="160" height="160" aria-label="当前基线的条纹"></canvas>
+      <p class="sy-cap"><span class="k2">红</span>为 +1，<span class="k1">蓝</span>为 −1。<span class="km">灰色圆圈</span>是真实源的位置。相关器测的就是天空落在<span class="k2">红色</span>和<span class="k1">蓝色</span>上的多少。</p>
+    </div>
+    <div class="sy-panel">
+      <span class="sy-n">③ uv 平面</span><h3>已经测过哪些条纹</h3>
+      <svg id="sy-cUV" viewBox="0 0 160 160" aria-label="uv 覆盖"></svg>
+      <p class="sy-cap">每个点是一张条纹图样：离中心越远条纹越细，方向就是条纹的方向。刚加入的点标成<span class="k2">红色</span>。</p>
+    </div>
+    <div class="sy-panel">
+      <span class="sy-n">④ 叠加的结果</span><h3>脏图（dirty image）</h3>
+      <canvas id="sy-cDi" width="160" height="160" aria-label="叠加得到的图像"></canvas>
+      <p class="sy-cap">把每张条纹图样乘以它测到的数，全部加起来。源的位置同相相加越来越亮，别处互相抵消。</p>
+    </div>
+  </div>
+
+  <div class="sy-read" id="sy-rd"></div>
+  <div class="sy-ctrl" style="gap:8px 18px">
+    <span style="font-size:13px;color:var(--muted)">阵列（示意，16 面天线）：</span>
+    <svg id="sy-cArr" viewBox="0 0 320 120" style="width:min(320px,100%);height:auto" aria-label="天线位置"></svg>
+  </div>
+  <div class="sy-legend"><span><i style="background:var(--line)"></i>正值</span><span><i style="background:var(--accent)"></i>负值</span><span>颜色深浅按各面板自身的最大值缩放</span></div>
+</div>
+
+<section>
+  <div class="eyebrow">每次点击时发生了什么</div>
+  <h2>四步，对应四个面板</h2>
+  <div class="sy-steps">
+    <div class="sy-step"><span class="k">① 天线收到的是叠加的波</span><p>天空里每个点都在发射随机的电磁波。每面天线记录的电压，是所有点的波加在一起。单看一面天线，分不出信号来自哪里。</p></div>
+    <div class="sy-step"><span class="k">② 相关器：相乘再平均</span><p>把两面天线的电压相乘再对时间平均。一个位于 θ 的点源，在第二面天线上晚到 B sin θ / c，相乘平均后得到 cos(2π B sin θ / λ)，即这个位置上条纹的值。不同点的波彼此独立，交叉项平均为零。所以输出等于“每个点的亮度 × 该点的条纹值”之和。再把一路信号移相 90° 乘一次，得到错开半格的第二张图样。两个数合起来是可见度的振幅和相位。<b>这一步就是傅里叶正变换</b>：把天空亮度乘以一个正弦图样再求和，正是傅里叶系数的定义。它不是计算机算的，而是由路程差和相关器的“相乘再平均”这个物理过程直接完成；每条基线、每个时刻只得到一个系数。</p></div>
+    <div class="sy-step"><span class="k">③ 每条基线一张图样</span><p>基线越长，条纹越细；基线换个方向，条纹也转个方向。地球自转让同一条基线的投影不断变化，一条基线就能测好几张图样。uv 平面上的每个点就是一张图样。<b>注意坐标</b>：条纹图本身画在天空的空间坐标 (l, m) 上（面板 ② 与 ①、④ 是同一个坐标系）；uv 点只是这张图的“标签”，离原点的距离是每角秒多少条纹，方向是条纹的法线方向（面板 ③）。</p></div>
+    <div class="sy-step"><span class="k">④ 成像：按测量值叠加图样</span><p>把每张图样乘以它测到的数（相位决定图样往哪边平移），全部加起来。在源的位置，每张图样都是“亮的一面朝着它”测出来的，叠加时同相增强；在别处有亮有暗，互相抵消。数学上这就是逆傅里叶变换，这一步才是计算机做的（面板 ④）。</p></div>
+  </div>
+  <div class="sy-try"><b>可以试试</b>
+    <ul>
+      <li>选“一个点源”，地球自转选“关”，只加 1 条基线：图上出现一组平行条纹（自转开着时，一条基线有 6 次测量、方向略有不同，条纹会变成扇形），源在某一条亮纹上，但不知道是哪一条。再加几条不同方向的，只有一个交点处处都亮。这就是“三角定位”。</li>
+      <li>选“从长到短”：先出现的是细小的斑点和很多假源，形状清楚但位置有歧义；选“从短到长”：先出现大块模糊的亮区，位置对了但看不清细节。</li>
+      <li>选“一个点源 + 一个延展源”，加完全部基线：延展源比点源暗得多，而且中间凹下去。最短的基线也太长，测不到最粗的那些条纹，平滑的部分就丢了（最大可恢复尺度，第 4 步）。</li>
+      <li>加完全部后，源周围仍有一圈圈正负相间的纹路：那是没测到的条纹留下的空缺，即脏波束的旁瓣。CLEAN 的工作就是把它们清掉（第 6 步）。</li>
+    </ul>
+  </div>
+</section>
+
+
+  <figure>
+    <div class="ctrl"><label for="ci">CLEAN 迭代次数 <input id="ci" type="range" min="0" max="400" step="5" value="0"></label></div>
+    <svg id="f6" viewBox="0 0 640 232" aria-label="脏图与 CLEAN 结果"></svg>
+    <div class="read" id="r6"></div>
+    <figcaption>一维示意：天空里有两个点源（竖线）。<span class="km">灰线</span>是脏图，旁瓣让第二个源难以辨认。拖动迭代次数，CLEAN 逐步把旁瓣去掉；残差最亮处降到噪声的 3 倍以下时，CLEAN 自动停止，再往右拖也不会变（读数会写出实际停在第几次）；<span class="k2">红线</span>是恢复后的图（CLEAN 成分卷积高斯波束，加上残差）。</figcaption>
+  </figure>
+</section>
+
+<!-- 7 -->
+<section class="st" id="s7">
+  <div class="eyebrow">第 7 步 · 数据立方</div>
+  <h2>数据立方：天空位置 × 速度</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>存档给出的图像是三维的：两个天空坐标（赤经、赤纬）和一个频率轴。频率轴换成多普勒速度后，每一层叫通道图（channel map），只显示以那个速度运动的气体。这就是数据立方（data cube）。</div>
+    <div class="card"><span class="k">怎么来的</span>每个通道单独成像，再沿频率堆起来。一个转动的盘，不同速度的气体位于盘的不同位置，所以通道图会在盘上“扫过”。沿速度轴取一个像素是一条光谱；沿速度把若干通道加起来，得到零阶矩图（moment-0 map）。</div>
+    
+  </div>
+  <figure>
+    <div class="ctrl">
+      <label for="cv">通道速度 <input id="cv" type="range" min="0" max="47" step="1" value="30"></label>
+      <label for="cm"><input id="cm" type="checkbox"> 显示零阶矩图（±250 km/s 求和）</label>
+    </div>
+    <div class="duo">
+      <div><canvas id="f7a" width="48" height="48" aria-label="通道图或零阶矩图"></canvas><div class="cap" id="f7cap"></div></div>
+      <svg id="f7b" viewBox="0 0 300 240" aria-label="整盘光谱"></svg>
+    </div>
+    <figcaption>模拟的倾斜转动盘（示意）。左：单个通道图，或零阶矩图。右：整个盘的光谱，竖线是当前通道，阴影是 ±250 km/s 的零阶矩窗口，它包住了两个角，所以零阶矩图里整个盘都在。双角形的谱线轮廓来自盘的转动。</figcaption>
+  </figure>
+</section>
+
+<!-- 8 -->
+<section class="st" id="s8">
+  <div class="eyebrow">第 8 步 · 单位</div>
+  <h2>单位：Jy、mJy/beam 与 Jy km/s</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>流量密度的单位是央斯基（Jy），1 Jy = 10<sup>−26</sup> W m<sup>−2</sup> Hz<sup>−1</sup>。射电图像每个像素的值以 Jy/beam 为单位。这里的 beam（波束）指合成波束（第 3 步）：一个点源在图上显示成的那个斑，大小约 λ/B<sub>max</sub>，用一个椭圆高斯描述，长短轴的半高全宽是 θ<sub>maj</sub> 和 θ<sub>min</sub>，面积是 1.133 θ<sub>maj</sub> θ<sub>min</sub>。Jy/beam 的意思是：如果把这个像素的亮度铺满一个波束的面积，总流量是多少 Jy。它不是主波束（第 1 步，单面天线的视场）。</div>
+    <div class="card"><span class="k">怎么来的</span>一个点源在图上被“抹成”一个波束大小的斑（分辨率有限，再小的点也显示成波束的形状，见下图），斑的峰值（Jy/beam）就等于它的总流量（Jy）。所以把一个区域内的像素加起来，要除以一个波束占多少像素，才得到 Jy。再把每个通道的流量密度乘上通道宽度、在谱线上加起来，得到对速度积分的流量，单位 Jy km/s。</div>
+    
+  </div>
+  <div class="two eq">S(v) = Σ I(x, y, v) / A<sub>beam</sub>,　A<sub>beam</sub> = 1.133 θ<sub>maj</sub> θ<sub>min</sub> / (像素边长)²<small>I 像素值（Jy/beam），A<sub>beam</sub> 一个高斯波束覆盖的像素数</small></div>
+  <figure>
+    <div class="ctrl"><label for="u8f">波束宽度（半高全宽，像素） <input id="u8f" type="range" min="2" max="8" step="0.5" value="4"></label> <span id="u8fv">4.0</span></div>
+    <svg id="f8s" viewBox="0 0 640 316" aria-label="点源被抹成波束大小的斑，以及像素求和"></svg>
+    <div class="read" id="r8s"></div>
+    <figcaption>“抹成”指的是：干涉仪的分辨率有限，天空中再小的点，在图上也会显示成一个合成波束形状的斑。左：<span class="k1">蓝色竖线</span>是真实天空，一个总流量 2 mJy 的点源，宽度为零；<span class="k2">红色曲线</span>是图上看到的样子，一个波束宽的斑。像素值的单位是 mJy/beam，斑的峰值正好是 2 mJy/beam，和总流量数值相同，这就是 Jy/beam 这个单位的定义。右：同一个斑落在像素网格上（<span class="k2">红色</span>越深，像素值越大）。整个红色斑就是 beam。<span class="kt">虚线圈</span>是它在半高处的轮廓，直径 = 半高全宽 θ，也就是图像左下角那个椭圆画的东西；<span class="kv">青色圈</span>的面积 = 1.133 θ²，才是 Jy/beam 里“一个 beam”的面积。青色圈比虚线圈大，因为高斯在半高以外还有尾巴，尾巴也算在内。斑盖住了许多像素，每个都有值，所以把像素直接加起来会远大于 2；要除以一个波束占的像素数 A<sub>beam</sub>，才回到 2 mJy。拖动波束宽度：斑变宽，像素和变大，A<sub>beam</sub> 同样变大，商始终是 2 mJy。</figcaption>
+  </figure>
+  <figure>
+    <div class="ctrl"><label for="u8c">通道宽度 Δv (km/s) <select id="u8c"><option value="10">10</option><option value="20" selected>20</option><option value="40">40</option></select></label></div>
+    <svg id="f8t" viewBox="0 0 640 230" aria-label="对速度积分：每个通道的流量密度乘通道宽度再相加"></svg>
+    <div class="read" id="r8t"></div>
+    <figcaption>上一张图的除法对每个通道各做一遍，得到每个通道的流量密度 S（mJy）。每根<span class="k2">红色柱子</span>是一个通道：高 = S，宽 = 通道宽度 Δv，面积 = S × Δv。把谱线范围内所有柱子的面积加起来，就是对速度积分的流量，单位 mJy km/s（除以 1000 得 Jy km/s）。<span class="km">灰色曲线</span>是真实的谱线形状。换通道宽度：柱子变多变窄或变少变宽，总面积几乎不变。</figcaption>
+  </figure>
+  <figure>
+    <div class="ctrl">
+      <label for="u1">波束 θ (角秒) <input id="u1" type="range" min="0.3" max="3" step="0.05" value="1"></label>
+      <label for="u5">像素边长 (角秒) <input id="u5" type="range" min="0.05" max="0.6" step="0.01" value="0.2"></label>
+      <label for="u2">孔径半径 (角秒) <input id="u2" type="range" min="0.5" max="6" step="0.1" value="3"></label>
+      <label for="u3">源的表面亮度，峰值通道 (mJy/角秒²) <input id="u3" type="range" min="0.05" max="5" step="0.05" value="1.5"></label>
+      <label for="u4">谱线宽度，半高全宽 (km/s) <input id="u4" type="range" min="50" max="600" step="10" value="200"></label>
+    </div>
+    <div class="read" id="r8"></div>
+    <figcaption>示意计算：圆波束 θ<sub>maj</sub> = θ<sub>min</sub> = θ。源的亮度用表面亮度（每平方角秒多少 mJy）给定，这是源本身的性质，和望远镜无关。像素值 I（mJy/beam）是“一个波束面积里有多少流量”，所以波束变大，I 跟着变大；而 A<sub>beam</sub> 也同样变大，两者在除法里抵消，S 和 F 不随波束改变。A<sub>beam</sub> 只取决于波束和像素的比值：波束变大或像素变小，一个波束覆盖的像素就变多。存档图像的像素边长通常取波束的 1/5 左右，那时 A<sub>beam</sub> ≈ 1.133 × 25 ≈ 28。孔径用角秒大小给定：改像素边长，孔径里的像素数和 A<sub>beam</sub> 同比例变化，两者的比值（孔径里有几个波束）和最后的 S 都不变。最后一行假设谱线是高斯形状：峰值通道的 S 乘以 1.064 × 半高全宽，就是对速度积分的流量（下一张图把它画了出来）。</figcaption>
+    <svg id="f8c" viewBox="0 0 640 340" aria-label="数据立方：每个速度通道一张 x-y 像素图，放大其中一张显示像素、波束和孔径"></svg>
+    <figcaption>上面五个滑块对应的数据立方。左：每张卡片是一个速度通道的图像，卡片内部的两个方向是 x、y（像素），卡片沿横轴按速度排开（km/s）。卡片的<span class="k2">红色</span>越深，这个通道越亮：中心通道最亮，向两侧按谱线形状变暗。叠在上面的<span class="kt">曲线和圆点</span>就是谱 S(v)，每个圆点是一张卡片做完“孔径内求和 ÷ A<sub>beam</sub>”后的结果。右：把 v = 0 那张（<span class="k1">蓝框</span>）放大，视场固定为 14″。网格是像素；<span class="kv">青色圆</span>是孔径；左下角<span class="kt">带斜线的圆</span>是 beam（半高轮廓）；孔径内<span class="k2">红色</span>的深浅随“表面亮度”变化。拖动“像素边长”：每个小方格变大或变小，beam 和孔径的角大小不变，只是各自包含的像素数变了。拖动“波束 θ”：beam 变大。拖动“孔径半径”：青色圆变大。拖动“谱线宽度”：亮的卡片变多，曲线变宽。</figcaption>
+  </figure>
+</section>
+
+<!-- 9 -->
+<section class="st" id="s9">
+  <div class="eyebrow">第 9 步 · 主波束校正</div>
+  <h2>主波束校正：为什么要两种立方</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>离视场中心越远，天线收到的信号越弱（第 1 步）。流水线产出的图像先是“未校正”的：每个源都乘上了它所在位置的响应。“校正后”的立方（pbcor）把图像除以响应图，恢复真实流量。</div>
+    <div class="card"><span class="k">怎么来的</span>除以响应时，噪声也被一起除了。中心处响应为 1，噪声不变；边缘处响应只有 0.2，噪声被放大 5 倍。所以校正后的立方，流量是对的，但噪声从中心向边缘增大；未校正的立方噪声处处一样，但边缘的流量偏低。</div>
+    
+  </div>
+  <figure>
+    <div class="ctrl"><label for="po">源偏离中心 (角秒) <input id="po" type="range" min="0" max="20" step="0.5" value="10"></label><label for="pv"><select id="pv"><option value="c">校正后（pbcor）</option><option value="u">未校正（噪声均匀）</option></select></label></div>
+    <svg id="f9" viewBox="0 0 640 220" aria-label="主波束校正前后的源与噪声"></svg>
+    <div class="read" id="r9"></div>
+    <figcaption>H30α 视场的一维剖面（示意）。<span class="k2">红色</span>是一个 1 mJy 的点源，<span class="km">灰带</span>的高度是 1σ 噪声。切换两种立方：未校正时源被压低、噪声均匀；校正后源恢复真实高度，噪声向边缘张开。<span class="km">灰色区域</span>是响应 &lt; 0.2 的部分。</figcaption>
+  </figure>
+  <figure>
+    <div class="ctrl"><label for="pb2v">显示 <select id="pb2v"><option value="u">未校正立方</option><option value="c" selected>校正后立方（pbcor）</option></select></label> <button id="pb2t" type="button">切换 未校正 ⇄ 校正后</button></div>
+    <div class="duo">
+      <div><canvas id="pb2a" width="600" height="600" aria-label="主波束响应图与 0.2 截断掩膜"></canvas><div class="cap">主波束响应图（存档里的 pb 文件）与 0.2 截断掩膜</div></div>
+      <div><canvas id="pb2b" width="600" height="600" aria-label="一个通道的图像，未校正或校正后"></canvas><div class="cap" id="pb2cap">一个通道的图像</div></div>
+    </div>
+    <div class="read" id="rpb2"></div>
+    <figcaption>二维示意，H30α，12 米天线（主波束半高全宽 25″），一个通道。左：主波束响应图，中心为 1，向外逐渐减小（<span class="k1">蓝色</span>越浓，响应越大）；<span class="km">灰色斜线区</span>是响应低于 0.2 的部分，也就是掩膜，那里的像素一律不用；<span class="k2">红色虚线</span>是 0.2 的边界，<span class="kt">细虚线</span>是 0.5。右：同一个通道的图像，四个源都是真实亮度 1 mJy/beam 的小源（<span class="km">灰色圆圈</span>标出位置）。未校正：离中心越远的源越暗，噪声处处一样。校正后：图像除以左边的响应图，四个源都恢复到 1，但噪声也被除，越往边缘噪声越大；斜线区（掩膜）里的像素被去掉。读数给出每个源在两种立方里的峰值和信噪比：信噪比在两种立方里相同。</figcaption>
+  </figure>
+</section>
+
+<!-- 10 -->
+<section class="st" id="s10">
+  <div class="eyebrow">第 10 步 · 噪声与灵敏度</div>
+  <h2>噪声与灵敏度：从一个波束到整个孔径</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>噪声来自接收机、大气和天空背景的热辐射，用系统温度 T<sub>sys</sub> 表示。大气里的水汽越多，T<sub>sys</sub> 越高；ALMA 建在海拔 5000 米的高原上，就是为了少水汽。观测时间越长、带宽越宽，噪声越低（辐射计方程）。</div>
+    <div class="card"><span class="k">怎么来的</span>图像上相距一个波束以内的像素，噪声是相关的：它们来自同一组可见度。所以独立的噪声单元是“波束”而不是“像素”。孔径内包含 N<sub>beam</sub> 个波束时，孔径流量的噪声约为单个波束噪声的 √N<sub>beam</sub> 倍。如果把像素当成互相独立，算出来的是 √N<sub>pix</sub> / A<sub>beam</sub> = √N<sub>beam</sub> / √A<sub>beam</sub> 倍，把噪声低估了 √A<sub>beam</sub> 倍（A<sub>beam</sub> 是每波束像素数）。</div>
+    
+  </div>
+  <div class="eq">σ ∝ T<sub>sys</sub> / √(Δν · t),　σ<sub>ap</sub> ≈ σ<sub>beam</sub> √N<sub>beam</sub><small>Δν 通道带宽，t 积分时间（观测时定下），N<sub>beam</sub> = 孔径像素数 / A<sub>beam</sub></small></div>
+  <figure>
+    <div class="ctrl"><label for="na">孔径大小（波束数） <input id="na" type="range" min="1" max="400" step="1" value="30"></label><label for="nb">每波束像素数 <input id="nb" type="range" min="10" max="60" step="1" value="28"></label></div>
+    <svg id="f10" viewBox="0 0 640 214" aria-label="孔径噪声随孔径大小增长"></svg>
+    <div class="read" id="r10"></div>
+    <figcaption>以单个波束的噪声为 1。正确的估计（<span class="k1">蓝</span>）按波束数增长；如果误把每个像素当作独立（<span class="km">灰虚线</span>），会低估 √(每波束像素数) 倍：相邻像素的噪声同涨同落，加起来比独立的数加起来起伏更大。示意：真实图像中波束之间也不完全独立。<span>因此直接在数据上量噪声更稳妥。</span></figcaption>
+  </figure>
+</section>
+
+<!-- 11 -->
+<section class="st" id="s11">
+  <div class="eyebrow">第 11 步 · 连续谱扣除与基线</div>
+  <h2>连续谱扣除与基线拟合：谱线下面的“地板”</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>星系除了谱线，还在所有频率上发出连续谱（自由–自由、尘埃、同步辐射）。在谱上它是一个平滑的“地板”，谱线坐在它上面。流水线通常已经把连续谱扣掉，但会留下小的残余斜坡。</div>
+    <div class="card"><span class="k">怎么来的</span>扣除的办法是：在没有谱线的通道（line-free channels）上拟合一条平滑曲线，再从整条谱里减去。拟合本身带误差，而且误差会传到谱线窗口里。谱线靠近谱窗边缘时，只有一侧有无线通道，基线要向窗口外推，误差更大。</div>
+    
+  </div>
+  <figure>
+    <div class="ctrl"><label for="bo"><input id="bo" type="checkbox"> 只有一侧有无线通道（靠近谱窗边缘）</label><button id="brg" type="button">重新生成噪声</button></div>
+    <svg id="f11" viewBox="0 0 640 246" aria-label="基线拟合"></svg>
+    <div class="read" id="r11"></div>
+    <figcaption>模拟谱（示意）：一条弱谱线（半高全宽约 130 km/s）坐在倾斜的残余连续谱上，积分窗口宽 200 km/s（约为半高全宽的 1.5 倍）。<span class="k1">蓝点</span>是用于拟合的无线通道，<span class="k1">蓝线</span>是拟合的直线，<span class="k1">浅蓝带</span>是直线在谱线窗口内的 ±1σ 不确定度。勾选后只用一侧拟合，外推的不确定度明显变宽。</figcaption>
+  </figure>
+</section>
+
+<!-- 12 -->
+<section class="st" id="sens">
+  <div class="eyebrow">第 12 步 · 灵敏度，从观测到上限</div>
+  <h2>灵敏度：从观测时间到上限</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>噪声是数据里随机的起伏，灵敏度是“能看见多弱的信号”。两者是同一件事的两面：噪声越小，灵敏度越高。射电数据的灵敏度通常用噪声的标准差 σ（rms）表示，例如“每 10 km/s 通道 1 mJy/beam”。一个信号要比噪声大好几倍，才能和噪声区分开。</div>
+    <div class="card"><span class="k">怎么来的</span>观测时，灵敏度由天气（系统温度）、天线数、积分时间和通道宽度决定（辐射计方程）。数据到手以后，分析把每个通道每个波束的噪声，一步步变成一个流量的不确定度 σ<sub>F</sub>：先按孔径大小放大，再按积分的通道数放大，再加上基线拟合和通道相关带来的部分。</div>
+    
+  </div>
+  <dl class="sym"><span class="sym-h">符号</span><dt>rms</dt><dd>噪声的标准差：纯噪声的谱或图上，数值围绕零起伏的典型幅度</dd><dt>σ<sub>chan</sub></dt><dd>一个通道、一个波束的噪声（mJy/beam），存档用“每 10 km/s 通道的 rms”给出</dd><dt>σ<sub>nom</sub></dt><dd>名义误差（nominal）：只用白噪声公式 rms × √n × Δv 算出的流量误差，假设基线完全已知、通道互相独立</dd><dt>σ<sub>F</sub></dt><dd>完整的流量误差（Jy km/s）：在 σ<sub>nom</sub> 的基础上，把基线拟合误差和通道相关都传播进去。通常 σ<sub>F</sub> ≥ σ<sub>nom</sub></dd><dt>S/N</dt><dd>信噪比 F/σ<sub>F</sub>：流量是它的不确定度的几倍</dd><dt>3σ<sub>F</sub></dt><dd>上限：数据能看到的谱线流量的大致下限，不是这个星系谱线的严格上界</dd></dl>
+
+  <h3 class="sy-h" id="sens-1">① 观测决定的灵敏度：辐射计方程</h3>
+  <div class="eq">σ<sub>chan</sub> ∝ T<sub>sys</sub> / √( N<sub>bl</sub> · Δν · t )<small>T<sub>sys</sub> 系统温度（天气越湿越高），N<sub>bl</sub> = N(N−1)/2 基线数，Δν 通道带宽，t 积分时间</small></div>
+  <figure>
+    <div class="ctrl">
+      <label for="sn-t">积分时间 (小时) <input id="sn-t" type="range" min="0.1" max="8" step="0.1" value="1"></label>
+      <label for="sn-n">天线数 <input id="sn-n" type="range" min="8" max="50" step="1" value="43"></label>
+      <label for="sn-w">天气 <select id="sn-w"><option value="1">干燥（T<sub>sys</sub> 低）</option><option value="1.4">一般</option><option value="2">潮湿（T<sub>sys</sub> 高）</option></select></label>
+      <label for="sn-dv">通道宽度 (km/s) <input id="sn-dv" type="range" min="1" max="50" step="1" value="10"></label>
+    </div>
+    <svg id="sn-a" viewBox="0 0 640 240" aria-label="噪声随积分时间的变化"></svg>
+    <div class="read" id="sn-ra"></div>
+    <figcaption>以“1 小时、43 面天线、干燥天气、10 km/s 通道”为 1，给出相对噪声。<span class="k1">蓝色曲线</span>是当前天线数、天气和通道宽度下，噪声随积分时间的变化（两个轴都是对数，所以是一条直线）；<span class="k2">红点</span>是当前积分时间。噪声只按积分时间的平方根下降：时间加倍，噪声只降到 0.71 倍；要把噪声减半，需要 4 倍的时间。这就是为什么存档数据的深度差别很大：不同项目的观测时间、天线数和天气都不一样。</figcaption>
+  </figure>
+
+  <h3 class="sy-h" id="sens-2">② 从一个通道到一个流量：σ<sub>F</sub> 的白噪声部分</h3>
+  <div class="eq">σ<sub>nom</sub> = rms × √n × Δv,　rms = σ<sub>chan</sub> × √N<sub>beam</sub>,　n = W / Δv<small>σ<sub>nom</sub>：按“白噪声”公式算出的流量误差（nom = nominal，名义值），即假设基线完全已知、各通道互相独立时的误差。rms 是孔径谱的噪声（N<sub>beam</sub> 个波束相加，第 10 步），n 是积分窗口内的通道数，W 是窗口宽度</small></div>
+  <figure>
+    <div class="ctrl">
+      <label for="sn-cw">通道宽度 Δv (km/s) <input id="sn-cw" type="range" min="2" max="40" step="1" value="10"></label>
+      <label for="sn-W">积分窗口 W (km/s) <input id="sn-W" type="range" min="100" max="600" step="10" value="300"></label>
+      <label for="sn-nb">孔径内波束数 N<sub>beam</sub> <input id="sn-nb" type="range" min="1" max="100" step="1" value="20"></label>
+    </div>
+    <svg id="sn-b" viewBox="0 0 640 230" aria-label="一条纯噪声的孔径谱和积分窗口"></svg>
+    <div class="read" id="sn-rb"></div>
+    <figcaption>一条纯噪声的孔径谱（示意，单个波束的噪声 σ<sub>chan</sub> 在 10 km/s 时取 1 mJy/beam；孔径谱的噪声是它的 √N<sub>beam</sub> 倍，纵轴是孔径谱，单位 mJy）。<span class="k2">红色柱子</span>是积分窗口里的通道，<span class="km">灰色柱子</span>在窗口外，用来估计 rms 和拟合基线。拖动通道宽度：通道变窄，每个通道的噪声变大（√(10/Δv) 倍），但窗口里的通道变多，两者正好抵消，σ<sub>nom</sub> 不变（读数里窗口内的通道数要取整，通道很宽时会有最多约 15% 的跳动）。拖动孔径内波束数：每个通道的起伏都按 √N<sub>beam</sub> 变大。所以积分流量的误差与通道宽度无关，只和窗口宽度、孔径大小有关：窗口越宽、孔径越大，σ 越大。</figcaption>
+  </figure>
+
+  <h3 class="sy-h" id="sens-3">③ 白噪声公式不够：基线外推和通道相关</h3>
+  <p>上面的 σ<sub>nom</sub> 假设两件事：基线完全已知，相邻通道互相独立。存档数据里这两点常常不成立。基线是在同一条有噪声的谱上拟合出来的，它的误差会进入流量；向窗口外推时误差更大（第 11 步）。许多立方体做过 Hanning 平滑，相邻通道相关（第 5 步）。下图在模拟的纯噪声谱上检验这一点。</p>
+  <figure>
+    <div class="ctrl">
+      <label for="sn-h"><input id="sn-h" type="checkbox" checked> 通道相关（Hanning 平滑）</label>
+      <label for="sn-o"><input id="sn-o" type="checkbox"> 只有一侧有无线通道</label>
+      <button id="sn-go" type="button">重新模拟</button>
+    </div>
+    <svg id="sn-c" viewBox="0 0 640 250" aria-label="纯噪声谱的 S/N 分布：白噪声公式与传播误差"></svg>
+    <div class="read" id="sn-rc"></div>
+    <figcaption>模拟 1500 条没有谱线的谱，每条都拟合直线基线、在窗口里积分，再用两种误差算 S/N。如果误差算对了，S/N 应该是均值 0、标准差 1 的分布（<span class="kt">曲线</span>）。<span class="km">灰色直方图</span>用白噪声公式 σ<sub>nom</sub>：分布偏宽，纯噪声会被当成“信号”。<span class="k1">蓝色直方图</span>用把基线误差和通道相关都传播进去的 σ<sub>F</sub>：宽度回到 1。</figcaption>
+  </figure>
+
+  <h3 class="sy-h" id="sens-4">④ S/N、档位与上限</h3>
+  <figure>
+    <div class="ctrl"><label for="sn-tr">真实流量（以 σ<sub>F</sub> 为单位） <input id="sn-tr" type="range" min="0" max="8" step="0.1" value="3"></label></div>
+    <svg id="sn-d" viewBox="0 0 640 220" aria-label="一个源测得的 S/N 的分布与三个档位"></svg>
+    <div class="read" id="sn-rd"></div>
+    <figcaption>一个真实流量固定的源，每次观测测到的 S/N 都会因噪声而不同，分布是一个宽度为 1 的高斯（<span class="kt">曲线</span>）。三个区间是三个档位：<span class="km">上限</span>（S/N &lt; 3）、<span class="k1">边缘</span>（3 到 5）、<span class="k2">检出</span>（≥ 5）。拖动真实流量：真实 S/N 为 3 的源，只有约一半的机会被测成 ≥ 3，几乎不会被测成检出。所以“上限”不说明谱线不存在，只说明这份数据不够深：3σ<sub>F</sub> 是“这份数据大概能看到的流量”。纯噪声（真实流量 0）也会给出正负都有的 S/N，这正是无偏测量应有的样子。</figcaption>
+  </figure>
+
+  
+</section>
+
+<section class="st" id="s12">
+  <div class="eyebrow">第 13 步 · 拼接与单次指向</div>
+  <h2>拼接观测</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>当目标比一个视场大，观测者让天线依次指向多个位置，再把这些指向拼成一张大图，叫拼接（mosaic）。单次指向（single pointing）的视场是一个圆；拼接的视场是圆角矩形或其他形状。</div>
+    <div class="card"><span class="k">怎么来的</span>拼接图上每个位置的灵敏度由多个指向的主波束叠加决定，响应图不再是一个简单的高斯，噪声分布也更复杂。孔径和噪声的处理都要换一套做法。</div>
+    
+  </div>
+  <figure>
+    <svg id="f12" viewBox="0 0 640 220" aria-label="单次指向与拼接的视场形状"></svg>
+    <figcaption>左：单次指向，主波束从中心向外衰减（同心圆为响应 0.8、0.5、0.2）。右：七个指向的拼接，响应在指向之间起伏，整体视场成为圆角形状。示意。</figcaption>
+  </figure>
+</section>
+
+<!-- 13 -->
+<section class="st" id="s13">
+  <div class="eyebrow">第 14 步 · ALMA 波段与谱线</div>
+  <h2>ALMA 波段：复合线和示踪线落在哪里</h2>
+  <div class="tri">
+    <div class="card"><span class="k">现实中是什么</span>ALMA 的接收机按频率分成多个波段（band），每次观测只用一个波段。其中两个是 Band 3（约 84–116 GHz）和 Band 6（约 211–275 GHz）。</div>
+    <div class="card"><span class="k">怎么来的</span>复合线的频率由原子物理决定。分子线也是。CO(2–1) 离 H30α 只差约 1.4 GHz，CS(2–1) 离 H40α 约 1 GHz，所以它们常被一起观测。</div>
+    
+  </div>
+  <figure>
+    <svg id="f13" viewBox="0 0 640 210" aria-label="ALMA 波段与谱线频率"></svg>
+    <div class="tbl"><table id="t13"></table></div>
+    <figcaption>静止频率（星系的红移会让观测频率略低）。表中主波束按 12 米天线、1.13 λ/D 计算。</figcaption>
+  </figure>
+</section>
+
+<!-- summary -->
+<section class="st" id="s14">
+  <div class="eyebrow">总图 · 从天空到一个数</div>
+  <h2>从天空到一个数</h2>
+  <figure>
+    <svg id="f14" viewBox="0 0 640 520" aria-label="信号链总图"></svg>
+    <figcaption>点击任一方框跳到对应步骤。<span class="k1">蓝框</span>是观测台和存档完成的部分。<span><span class="k2">红框</span>是你自己在数据立方上执行的步骤。</span></figcaption>
+  </figure>
+</section>
+
+<p class="endnote">一般物理按标准教科书表述。标注“示意”的图使用模拟数据或随机天线位置，只说明原理。 文字和图采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可,代码采用 MIT 许可。源码和许可文件:<a href="https://github.com/hou-physics/alma-interferometry-primer">github.com/hou-physics/alma-interferometry-primer</a>.</p>
+</div>
+</div>
+
+</div>
+<script>
+var TEACH=true; /* the build sets this to true for the teaching edition */
+/* icon buttons (lucide shapes); label goes to aria-label and the tooltip */
+var ICON={play:'<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" fill="currentColor" stroke="none"/>',
+  pause:'<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
+  back:'<path d="M18 19V5"/><path d="M14 5 5 12l9 7Z"/>',fwd:'<path d="M6 5v14"/><path d="m10 19 9-7-9-7Z"/>',
+  prev:'<path d="m15 18-6-6 6-6"/>',next:'<path d="m9 18 6-6-6-6"/>',
+  restart:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',swap:'<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>'};
+function setIconBtn(el,name,label,text){if(!el)return;el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+ICON[name]+'</svg>'+(text?'<span>'+text+'</span>':'');
+  el.setAttribute('aria-label',label);el.title=label;el.classList.add('icon-btn');el.classList.toggle('only',!text);}
+[['flow-prev','prev','上一步'],['flow-next','next','下一步'],['flow-ap','pause','暂停'],['flow-ar','restart','从头重新播放'],
+ ['flow-bp','play','播放'],['flow-bb','back','后退一步'],['flow-bs','fwd','前进一步'],['flow-br','restart','重新开始'],
+ ['st-prev','back','后退一步'],['st-next','fwd','前进一步'],['st-play','play','自动播放'],['st-reset','restart','重新开始'],
+ ['sy-play','play','自动播放'],['sy-reset','restart','重新开始'],['hr','refresh','重新生成噪声'],['brg','refresh','重新生成噪声'],['sn-go','refresh','重新模拟']
+].forEach(([id,n,l])=>setIconBtn(document.getElementById(id),n,l));
+setIconBtn(document.getElementById('uvx-play'),'play','播放地球自转','地球自转');
+setIconBtn(document.getElementById('f3go'),'play','播放地球自转','地球自转');
+setIconBtn(document.getElementById('sy-b1'),'plus','加 1 条基线','1 条基线');
+setIconBtn(document.getElementById('sy-b10'),'plus','加 10 条基线','10 条');
+setIconBtn(document.getElementById('sy-ball'),'plus','加完全部基线','全部');
+setIconBtn(document.getElementById('pb2t'),'swap','切换校正前与校正后','切换');
+</script>
+<script>
+(function(){
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e;}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild);}
+function $(id){return document.getElementById(id);}
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function seeded(s){return function(){s=(s*16807)%2147483647;return s/2147483647;};}
+function gaussR(r){let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const C=299792458, ARC=206264.806;
+
+/* 1 primary beam */
+function f1(){const nu=+$('pbl').value*1e9,D=+$('pbd').value,lam=C/nu,fw=1.13*lam/D*ARC,rc=fw*Math.sqrt(Math.log(5)/(4*Math.log(2)));
+  const s=$('f1');clear(s);const xm=80,X=o=>50+o/xm*570,Y=r=>180-r*150;
+  el('rect',{x:X(rc),y:30,width:X(xm)-X(rc),height:150,fill:'var(--soft)'},s);
+  el('line',{x1:50,y1:180,x2:620,y2:180,stroke:'var(--muted)'},s);
+  [0,20,40,60,80].forEach(t=>{el('text',{x:X(t),y:196,'text-anchor':'middle'},s,t+'″');});
+  [0.2,0.5,1].forEach(t=>{el('line',{x1:50,y1:Y(t),x2:620,y2:Y(t),stroke:'var(--rule)','stroke-dasharray':'3 4'},s);el('text',{x:44,y:Y(t)+4,'text-anchor':'end'},s,t);});
+  let p='';for(let o=0;o<=xm;o+=0.5){const r=Math.exp(-4*Math.log(2)*o*o/(fw*fw));p+=(o?'L':'M')+X(o).toFixed(1)+' '+Y(r).toFixed(1);}
+  el('path',{d:p,fill:'none',stroke:'var(--accent)','stroke-width':2},s);
+  el('line',{x1:X(fw/2),y1:Y(0.5)-8,x2:X(fw/2),y2:Y(0.5)+8,stroke:'var(--line)','stroke-width':2},s);
+  el('text',{x:X(fw/2)+6,y:Y(0.5)-10},s,'半高处');
+  el('text',{x:Math.min(X(rc)+6,470),y:46},s,TEACH?'响应 < 0.2，通常用掩膜去掉':'响应 < 0.2，论文排除');
+  el('text',{x:335,y:210,'text-anchor':'middle'},s,'偏离视场中心的角度（角秒）');el('text',{x:14,y:105,'text-anchor':'middle','font-size':11,transform:'rotate(-90 14 105)'},s,'主波束响应（中心 = 1）');
+  $('r1').innerHTML=`λ = ${(lam*1e3).toFixed(2)} mm · 主波束半高全宽 <strong>${fw.toFixed(1)}″</strong> · 响应 0.2 处的半径 <strong>${rc.toFixed(1)}″</strong>（可用视场直径约 ${(2*rc).toFixed(0)}″）`;
+  f1b(lam/D*ARC);}
+function J1(x){let s=0;const n=240;for(let i=0;i<n;i++){const t=(i+0.5)*Math.PI/n;s+=Math.cos(t-x*Math.sin(t));}return s/n;}
+function airy(u){if(u<1e-6)return 1;const x=Math.PI*u;const v=2*J1(x)/x;return v*v;}
+function f1b(ld){const s=$('f1b');clear(s);const um=4,X=u=>60+u/um*560,lo=-4,Y=l=>200-(l-lo)/(0-lo)*170;
+  [0,-1,-2,-3,-4].forEach(l=>{el('line',{x1:60,y1:Y(l),x2:620,y2:Y(l),stroke:'var(--rule)','stroke-dasharray':'3 4'},s);el('text',{x:54,y:Y(l)+4,'text-anchor':'end'},s,l===0?'1':'10^'+l);});
+  [0,1,2,3,4].forEach(u=>el('text',{x:X(u),y:216,'text-anchor':'middle'},s,u+' λ/D'));
+  el('text',{x:340,y:240,'text-anchor':'middle'},s,'偏离视场中心的角度（以 λ/D 为单位）');el('text',{x:12,y:115,'text-anchor':'middle','font-size':11,transform:'rotate(-90 12 115)'},s,'响应（峰值 = 1，对数）');
+  let p='',g='';for(let u=0;u<=um;u+=0.005){const a=Math.max(airy(u),1e-4);p+=(u?'L':'M')+X(u).toFixed(1)+' '+Y(Math.log10(a)).toFixed(1);
+    const gg=Math.max(Math.exp(-4*Math.log(2)*u*u/(1.13*1.13)),1e-4);g+=(u?'L':'M')+X(u).toFixed(1)+' '+Y(Math.log10(gg)).toFixed(1);}
+  el('path',{d:g,fill:'none',stroke:'var(--muted)','stroke-width':1.2,'stroke-dasharray':'5 4'},s);
+  el('path',{d:p,fill:'none',stroke:'var(--accent)','stroke-width':2},s);
+  let ua=0;for(let u=0;u<1.2;u+=0.001){if(airy(u)<0.2){ua=u;break;}}const uc=1.13*Math.sqrt(Math.log(5)/(4*Math.log(2)));
+  el('line',{x1:X(uc),y1:Y(0),x2:X(uc),y2:Y(lo),stroke:'var(--line)','stroke-width':2},s);
+  el('text',{x:X(uc)+6,y:Y(-0.3)},s,'0.2 截断（高斯近似）');
+  el('text',{x:X(0.15),y:Y(-0.45)-6},s,'主瓣');
+  el('text',{x:X(1.22),y:Y(-3.75),'text-anchor':'middle'},s,'第一零点');
+  el('text',{x:X(1.64),y:Y(Math.log10(0.0175))-10,'text-anchor':'middle'},s,'第一旁瓣');
+  el('text',{x:X(2.68),y:Y(Math.log10(0.0042))-10,'text-anchor':'middle'},s,'第二旁瓣');
+  $('r1b').innerHTML=`1 λ/D = ${ld.toFixed(1)}″ · 0.2 截断（按上图的高斯近似）在 ${(uc*ld).toFixed(1)}″（纯艾里图样在 ${(ua*ld).toFixed(1)}″ 就降到 0.2）· 第一零点在 ${(1.22*ld).toFixed(1)}″ · 第一旁瓣在约 ${(1.64*ld).toFixed(1)}″，强度只有主瓣峰值的 <strong>1.7%</strong>`;}
+['pbd','dec','ms','ml'].forEach(i=>{const sync=()=>{$(i+'-v').textContent=$(i).value;};$(i).addEventListener('input',sync);sync();});
+['pbl','pbd'].forEach(i=>$(i).addEventListener('input',f1));f1();
+
+
+/* ---- 3D scene for the baseline projection ---- */
+const V3={yaw:-0.55,pitch:0.42};
+function draw3D(H,dec,lat,E,N,elv){const a=$('f3p');clear(a);const cs=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const ink=cs('--ink'),mut=cs('--muted'),acc=cs('--accent'),red=cs('--line'),rule=cs('--rule'),soft=cs('--soft');
+  const S=96,cx=130,cy=150;
+  /* world: x=East, y=North, z=Up. camera: rotate by yaw about z, pitch about x */
+  function P(v){const [x,y,z]=v,cy_=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),x1=x*cy_-y*sy,y1=x*sy+y*cy_;const cp=Math.cos(V3.pitch),sp=Math.sin(V3.pitch),y2=y1*cp-z*sp,z2=y1*sp+z*cp;return [cx+x1*S,cy-z2*S,y2];}
+  const line=(p,q,st)=>{const A=P(p),B=P(q);el('line',Object.assign({x1:A[0],y1:A[1],x2:B[0],y2:B[1]},st),a);};
+  const poly=(pts,st)=>{el('path',Object.assign({d:pts.map((p,i)=>{const q=P(p);return (i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);}).join('')},st),a);};
+  /* source direction in ENU */
+  const sE=-Math.cos(dec)*Math.sin(H),sN=Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(H),sU=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H);
+  const s=[sE,sN,sU];
+  /* ground disc + compass */
+  const circ=(f,n=72)=>{const p=[];for(let i=0;i<=n;i++){const t=i/n*2*Math.PI;p.push(f(t));}return p;};
+  poly(circ(t=>[Math.cos(t),Math.sin(t),0]),{fill:soft,stroke:rule,'stroke-width':1,'fill-opacity':0.6});
+  [['北',[0,1.12,0]],['南',[0,-1.12,0]],['东',[1.12,0,0]],['西',[-1.12,0,0]]].forEach(([l,v])=>{const q=P(v);el('text',{x:q[0],y:q[1]+4,'text-anchor':'middle','font-size':'11'},a).textContent=l;});
+  /* sky hemisphere wireframe: altitude 30, 60 circles and the meridian */
+  [30,60].forEach(h=>{const r=Math.cos(h*Math.PI/180),z=Math.sin(h*Math.PI/180);poly(circ(t=>[r*Math.cos(t),r*Math.sin(t),z]),{fill:'none',stroke:rule,'stroke-width':0.8});});
+  poly(circ(t=>[0,Math.cos(t),Math.sin(t)]).filter(p=>p[2]>=-0.001),{fill:'none',stroke:rule,'stroke-width':0.8});
+  /* celestial equator and the south celestial pole (ALMA, lat -23) */
+  const eq=v=>{const [hh,dd]=v;return [-Math.cos(dd)*Math.sin(hh),Math.cos(lat)*Math.sin(dd)-Math.sin(lat)*Math.cos(dd)*Math.cos(hh),Math.sin(lat)*Math.sin(dd)+Math.cos(lat)*Math.cos(dd)*Math.cos(hh)];};
+  const above=pts=>{let seg=[],out=[];pts.forEach(p=>{if(p[2]>=0)seg.push(p);else{if(seg.length>1)out.push(seg);seg=[];}});if(seg.length>1)out.push(seg);return out;};
+  above(circ(t=>eq([t,0]))).forEach(sg=>poly(sg,{fill:'none',stroke:acc,'stroke-width':0.9,'stroke-dasharray':'2 3',opacity:0.7}));
+  const pole=eq([0,-Math.PI/2]);line([0,0,0],pole,{stroke:acc,'stroke-width':1,opacity:0.6});{const q=P(pole);el('text',{x:q[0]+4,y:q[1]-3,'font-size':'10',fill:acc},a).textContent='南天极';}
+  /* the source's daily track */
+  above(circ(t=>eq([t,dec]))).forEach(sg=>poly(sg,{fill:'none',stroke:mut,'stroke-width':1.1,'stroke-dasharray':'4 3'}));
+  /* plane perpendicular to the line of sight, through the origin */
+  if(sU>0){let u1=[-s[1],s[0],0];const nu=Math.hypot(...u1)||1;u1=u1.map(x=>x/nu);const u2=[s[1]*u1[2]-s[2]*u1[1],s[2]*u1[0]-s[0]*u1[2],s[0]*u1[1]-s[1]*u1[0]],R=0.75;
+    poly([[1,1],[1,-1],[-1,-1],[-1,1],[1,1]].map(([p,q])=>[R*(p*u1[0]+q*u2[0]),R*(p*u1[1]+q*u2[1]),R*(p*u1[2]+q*u2[2])]),{fill:red,'fill-opacity':0.08,stroke:red,'stroke-opacity':0.35,'stroke-width':1});}
+  /* baseline: antennas at -b/2 and +b/2 (scaled), projected baseline and w */
+  const L=Math.hypot(E,N),k=0.9/L,b=[E*k,N*k,0],h=b.map(x=>x/2),A1=h.map(x=>-x),A2=h;
+  line(A1,A2,{stroke:ink,'stroke-width':2.4});
+  [A1,A2].forEach((p,i)=>{const q=P(p);el('circle',{cx:q[0],cy:q[1],r:4,fill:ink},a);el('text',{x:q[0],y:q[1]+15,'text-anchor':'middle','font-size':'10'},a).textContent='天线'+(i+1);});
+  if(sU>0){const wv=b[0]*s[0]+b[1]*s[1]+b[2]*s[2],bp=b.map((x,i)=>x-wv*s[i]),P1=bp.map(x=>-x/2),P2=bp.map(x=>x/2);
+    line(A1,P1,{stroke:mut,'stroke-width':0.8,'stroke-dasharray':'2 3'});line(A2,P2,{stroke:mut,'stroke-width':0.8,'stroke-dasharray':'2 3'});
+    line(P1,P2,{stroke:red,'stroke-width':3});{const q=P(P2);el('text',{x:q[0]+5,y:q[1]-4,'font-size':'10',fill:red},a).textContent='投影基线';}}
+  /* line of sight to the source */
+  line([0,0,0],s.map(x=>x*1.0),{stroke:acc,'stroke-width':1.6,'stroke-dasharray':sU>0?'':'3 3'});
+  {const q=P(s);el('circle',{cx:q[0],cy:q[1],r:5,fill:sU>0?red:mut},a);el('text',{x:q[0]+7,y:q[1]-5,'font-size':'11',fill:ink},a).textContent=sU>0?'源':'源（地平线下）';}
+  el('text',{x:6,y:14,'font-size':'10'},a).textContent='拖动旋转 · 双击复位';}
+(function(){const sv=$('f3p');let drag=null;
+  sv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,V3.yaw,V3.pitch];sv.setPointerCapture(e.pointerId);sv.style.cursor='grabbing';});
+  sv.addEventListener('pointermove',e=>{if(!drag)return;V3.yaw=drag[2]+(e.clientX-drag[0])*0.01;V3.pitch=Math.max(-0.1,Math.min(1.45,drag[3]+(e.clientY-drag[1])*0.01));f3p();});
+  const end=()=>{drag=null;sv.style.cursor='grab';};sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
+  sv.addEventListener('dblclick',()=>{V3.yaw=-0.55;V3.pitch=0.42;f3p();});})();
+/* 3-pre baseline projection to u,v */
+function uvw(E,N,U,H,dec,lat){const X=-N*Math.sin(lat)+U*Math.cos(lat),Y=E,Z=N*Math.cos(lat)+U*Math.sin(lat);
+  return [Math.sin(H)*X+Math.cos(H)*Y, -Math.sin(dec)*Math.cos(H)*X+Math.sin(dec)*Math.sin(H)*Y+Math.cos(dec)*Z,
+          Math.cos(dec)*Math.cos(H)*X-Math.cos(dec)*Math.sin(H)*Y+Math.sin(dec)*Z];}
+function f3p(){const Hh=+$('ha').value,H=Hh*Math.PI/12,dec=+$('dec').value*Math.PI/180,lat=-23.02*Math.PI/180,lam=C/231.9009e9;
+  const E=80,N=60,Bm=Math.hypot(E,N),[u,v,w]=uvw(E,N,0,H,dec,lat);
+  const el_=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H))*180/Math.PI;
+  const bp=Math.hypot(u,v),al=Math.acos(Math.max(-1,Math.min(1,w/Bm)));
+  /* left: 3D view (orthographic, drag to rotate) */
+  draw3D(H,dec,lat,E,N,el_);
+  /* right: uv plane */
+  const b=$('f3q');clear(b);const cx=130,cy=130,R=110,kmax=110e3,P=k=>k/kmax*R;
+  el('line',{x1:cx-R,y1:cy,x2:cx+R,y2:cy,stroke:'var(--rule)'},b);el('line',{x1:cx,y1:cy-R,x2:cx,y2:cy+R,stroke:'var(--rule)'},b);
+  el('text',{x:cx+R-2,y:cy-6,'text-anchor':'end'},b,'u（东西）');el('text',{x:cx+6,y:cy-R+10},b,'v（南北）');
+  let t1='',t2='',on=false;for(let h=-12;h<=12;h+=0.05){const H2=h*Math.PI/12,[uu,vv]=uvw(E,N,0,H2,dec,lat);
+    const e2=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H2);if(e2<=0){on=false;continue;}
+    const p1=(cx+P(uu/lam)).toFixed(1)+' '+(cy-P(vv/lam)).toFixed(1),p2=(cx-P(uu/lam)).toFixed(1)+' '+(cy+P(vv/lam)).toFixed(1);
+    t1+=(on?'L':'M')+p1;t2+=(on?'L':'M')+p2;on=true;}
+  el('path',{d:t1,fill:'none',stroke:'var(--accent)','stroke-width':1.4,opacity:.55},b);
+  el('path',{d:t2,fill:'none',stroke:'var(--accent)','stroke-width':1.2,'stroke-dasharray':'3 3',opacity:.55},b);
+  const px=cx+P(u/lam),py=cy-P(v/lam);
+  el('line',{x1:px,y1:py,x2:px,y2:cy,stroke:'var(--muted)','stroke-dasharray':'2 3'},b);
+  el('line',{x1:px,y1:py,x2:cx,y2:py,stroke:'var(--muted)','stroke-dasharray':'2 3'},b);
+  el('line',{x1:cx,y1:cy,x2:px,y2:py,stroke:'var(--line)','stroke-width':2.5},b);
+  el('circle',{cx:px,cy:py,r:5,fill:el_>0?'var(--line)':'var(--noise)'},b);
+  el('circle',{cx:2*cx-px,cy:2*cy-py,r:4,fill:'none',stroke:'var(--line)','stroke-width':1.4},b);
+  el('text',{x:px,y:cy+(py<cy?14:-6),'text-anchor':'middle'},b,'u');
+  el('text',{x:cx+(px>cx?-6:6),y:py+4,'text-anchor':px>cx?'end':'start'},b,'v');
+  $('r3p').innerHTML=`时角 ${Hh.toFixed(1)} h · 源高度角 ${el_.toFixed(0)}° · 投影基线 <strong>${bp.toFixed(1)} m</strong>（原长 ${Bm.toFixed(0)} m）· u = <strong>${(u/lam/1e3).toFixed(1)} kλ</strong>，v = <strong>${(v/lam/1e3).toFixed(1)} kλ</strong> · 对应条纹间距 ${(206264.8/(bp/lam)).toFixed(2)}″`;}
+['ha','dec'].forEach(i=>$(i).addEventListener('input',f3p));f3p();
+
+/* 2 baseline and fringe */
+function f2(){const B=+$('bb').value,th=+$('bt').value,lam=C/231.9009e9,sp=lam/B*ARC;
+  const a=$('f2a');clear(a);
+  const ang=0.35;const ax=70,bx=230,yb=170;
+  el('line',{x1:20,y1:yb,x2:280,y2:yb,stroke:'var(--rule)'},a);
+  [ax,bx].forEach(x=>{el('path',{d:`M${x-22} ${yb-20} Q${x} ${yb+6} ${x+22} ${yb-20}`,fill:'none',stroke:'var(--ink)','stroke-width':2},a);el('line',{x1:x,y1:yb-8,x2:x,y2:yb,stroke:'var(--ink)'},a);});
+  for(let k=0;k<5;k++){const off=k*28;const x0=bx-180*Math.cos(ang)+0,y0=yb-30-off;
+    el('line',{x1:ax-30,y1:yb-30-off-(bx-ax+60)*Math.tan(ang)*0,x2:bx+30,y2:yb-30-off-(bx-ax+60)*Math.tan(ang),stroke:'var(--noise)','stroke-dasharray':'4 4'},a);}
+  const dy=(bx-ax)*Math.tan(ang);
+  {const ps=(bx-ax)*Math.sin(ang),px=bx-ps*Math.sin(ang),py=yb-20-ps*Math.cos(ang);
+   el('line',{x1:bx,y1:yb-20,x2:px,y2:py,stroke:'var(--line)','stroke-width':3},a);
+   el('text',{x:bx+6,y:yb-26-dy/2,'text-anchor':'start',fill:'var(--line)'},a,'B sin θ');}
+  el('line',{x1:ax,y1:yb+14,x2:bx,y2:yb+14,stroke:'var(--accent)'},a);
+  el('text',{x:(ax+bx)/2,y:yb+28,'text-anchor':'middle'},a,'基线 B');
+  el('text',{x:296,y:14,'text-anchor':'end'},a,'斜着到达的波前（角度夸大）');
+  const top=yb-20,L=100,sx=ax-L*Math.sin(ang),sy=top-L*Math.cos(ang);
+  el('line',{x1:ax,y1:top,x2:ax,y2:top-L,stroke:'var(--ink)','stroke-width':1.4,'stroke-dasharray':'2 3'},a);
+  el('text',{x:ax+6,y:top-L+8,'text-anchor':'start'},a,'指向');
+  el('text',{x:ax+6,y:top-L+20,'text-anchor':'start'},a,'（视场中心）');
+  el('line',{x1:ax,y1:top,x2:sx,y2:sy,stroke:'var(--line)','stroke-width':1.6},a);
+  el('path',{d:`M${sx} ${sy} l8 1 l-5 6 z`,fill:'var(--line)'},a);
+  el('text',{x:4,y:sy-6,'text-anchor':'start',fill:'var(--line)'},a,'源的方向');
+  const r=34,ex=ax-r*Math.sin(ang),ey=top-r*Math.cos(ang);
+  el('path',{d:`M${ax} ${top-r} A${r} ${r} 0 0 0 ${ex.toFixed(1)} ${ey.toFixed(1)}`,fill:'none',stroke:'var(--line)','stroke-width':1.6},a);
+  el('text',{x:ax-9,y:top-r-6,'text-anchor':'middle',fill:'var(--line)','font-size':'13'},a,'θ');
+  const b=$('f2b');clear(b);const R=6,X=t=>46+(t+R)/(2*R)*236,Y=v=>100-v*70;
+  el('line',{x1:46,y1:100,x2:282,y2:100,stroke:'var(--rule)'},b);
+  [1,0,-1].forEach(v=>el('text',{x:42,y:Y(v)+4,'text-anchor':'end','font-size':11},b,String(v)));el('text',{x:12,y:100,'text-anchor':'middle','font-size':11,transform:'rotate(-90 12 100)'},b,'相关输出');
+  el('text',{x:164,y:208,'text-anchor':'middle','font-size':11},b,'源偏离视场中心的角度 θ（角秒）');
+  let p='';for(let t=-R;t<=R;t+=0.02){const v=Math.cos(2*Math.PI*t/sp);p+=(t>-R?'L':'M')+X(t).toFixed(1)+' '+Y(v).toFixed(1);}
+  el('path',{d:p,fill:'none',stroke:'var(--accent)','stroke-width':1.6},b);
+  el('circle',{cx:X(th),cy:Y(Math.cos(2*Math.PI*th/sp)),r:5,fill:'var(--line)'},b);
+  [-6,-3,0,3,6].forEach(t=>el('text',{x:X(t),y:190,'text-anchor':'middle'},b,t+'″'));
+  el('text',{x:150,y:18,'text-anchor':'middle'},b,'相关后的输出随源位置变化');
+  $('r2').innerHTML=`B = ${B} m · 条纹间距 λ/B = <strong>${sp.toFixed(2)}″</strong> · 当前源位置的相关输出 = <strong>${Math.cos(2*Math.PI*th/sp).toFixed(2)}</strong>`;}
+['bb','bt'].forEach(i=>$(i).addEventListener('input',f2));f2();
+
+/* 2b extended source seen by a long and a short baseline */
+function f2c(){const s=+$('ss').value,Bl=+$('bl').value,Bs=+$('bs').value,lam=C/231.9009e9;
+  const sig=s/2.3548,res=[];
+  [[$('f2c'),Bl,'长基线'],[$('f2d'),Bs,'短基线']].forEach(([svg,B,name])=>{clear(svg);
+    const sp=lam/B*ARC,R=Math.max(15,Math.ceil(1.6*s/5)*5),X=t=>52+(t+R)/(2*R)*470,Y=v=>90-v*62;
+    el('line',{x1:52,y1:90,x2:522,y2:90,stroke:'var(--rule)'},svg);
+    [1,0,-1].forEach(v=>el('text',{x:48,y:Y(v)+4,'text-anchor':'end','font-size':11},svg,String(v)));el('text',{x:14,y:90,'text-anchor':'middle','font-size':11,transform:'rotate(-90 14 90)'},svg,'相对强度');
+    el('text',{x:287,y:182,'text-anchor':'middle','font-size':11},svg,'源中的位置（角秒）');
+    let src='M'+X(-R)+' 90',pos='',neg='',fr='',num=0,den=0;
+    const pts=[];for(let t=-R;t<=R+1e-9;t+=0.02){const I=Math.exp(-0.5*(t/sig)**2),f=Math.cos(2*Math.PI*t/sp);pts.push([t,I,f]);num+=I*f;den+=I;}
+    pts.forEach(([t,I])=>{src+='L'+X(t).toFixed(1)+' '+Y(I).toFixed(1);});src+='L'+X(R)+' 90Z';
+    el('path',{d:src,fill:'var(--soft)',stroke:'var(--noise)','stroke-width':1},svg);
+    let pp='M'+X(-R)+' 90',nn='M'+X(-R)+' 90';
+    pts.forEach(([t,I,f])=>{const p=I*f;pp+='L'+X(t).toFixed(1)+' '+Y(Math.max(p,0)).toFixed(1);nn+='L'+X(t).toFixed(1)+' '+Y(Math.min(p,0)).toFixed(1);});
+    pp+='L'+X(R)+' 90Z';nn+='L'+X(R)+' 90Z';
+    el('path',{d:pp,fill:'var(--line)',opacity:.45},svg);el('path',{d:nn,fill:'var(--accent)',opacity:.45},svg);
+    pts.forEach(([t,,f],i)=>{fr+=(i?'L':'M')+X(t).toFixed(1)+' '+Y(f).toFixed(1);});
+    el('path',{d:fr,fill:'none',stroke:'var(--accent)','stroke-width':1.2},svg);
+    [-R,-R/2,0,R/2,R].forEach(t=>el('text',{x:X(t),y:166,'text-anchor':'middle'},svg,t+'″'));
+    el('text',{x:56,y:16},svg,`${name} B = ${B} m · 条纹间距 ${sp.toFixed(2)}″`);
+    const V=num/den;res.push([name,V,sp]);
+    const bx=560,by0=130,h=100;el('rect',{x:bx,y:by0-h,width:40,height:h,fill:'none',stroke:'var(--rule)'},svg);
+    el('rect',{x:bx,y:by0-h*Math.abs(V),width:40,height:h*Math.abs(V),fill:'var(--line)',opacity:.8},svg);
+    el('text',{x:bx+20,y:by0+16,'text-anchor':'middle'},svg,(100*Math.abs(V)).toFixed(0)+'%');
+    el('text',{x:bx+20,y:by0-h-6,'text-anchor':'middle'},svg,'输出');});
+  $('r2c').innerHTML=`源大小 ${s.toFixed(1)}″ · ${res[0][0]}看到 <strong>${(100*Math.abs(res[0][1])).toFixed(0)}%</strong> 的流量（条纹间距 ${res[0][2].toFixed(2)}″）· ${res[1][0]}看到 <strong>${(100*Math.abs(res[1][1])).toFixed(0)}%</strong>（条纹间距 ${res[1][2].toFixed(2)}″）`;}
+['ss','bl','bs'].forEach(i=>$(i).addEventListener('input',f2c));f2c();
+
+/* 3 uv coverage and dirty beam, animated over hour angle */
+(function(){
+const NS=25,W=96,lam=C/231.9009e9,dec=-30*Math.PI/180;let D=null,timer=null;
+const RMo=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hex(c){c=(c||'').trim().replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return [parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)];}
+function build(){const Bmax=+$('cfg').value,r=seeded(11),ants=[];let guard=0;
+  while(ants.length<16&&guard<20000){guard++;const rr=Bmax/2*Math.sqrt(r()),ph=2*Math.PI*r(),a=[rr*Math.cos(ph),rr*Math.sin(ph)];
+    if(ants.every(b=>Math.hypot(a[0]-b[0],a[1]-b[1])>=15))ants.push(a);}
+  const bls=[];let bmin=1e9,bmx=0;
+  for(let i=0;i<ants.length;i++)for(let j=i+1;j<ants.length;j++){const X=ants[j][0]-ants[i][0],Y=ants[j][1]-ants[i][1],bl=Math.hypot(X,Y);bmin=Math.min(bmin,bl);bmx=Math.max(bmx,bl);
+    const tr=[];for(let k=0;k<NS;k++){const H=(-3+k*0.25)*15*Math.PI/180;tr.push([(X*Math.sin(H)+Y*Math.cos(H))/lam,(-X*Math.sin(dec)*Math.cos(H)+Y*Math.sin(dec)*Math.sin(H))/lam]);}
+    bls.push({bl,tr});}
+  const sorted=bls.slice().sort((a,b)=>a.bl-b.bl),one=sorted[Math.floor(sorted.length*0.6)];
+  let um=0;bls.forEach(b=>b.tr.forEach(q=>um=Math.max(um,Math.abs(q[0]),Math.abs(q[1]))));
+  const res=lam/bmx*ARC,pix=res/6;
+  /* cumulative beam per hour step, for all baselines and for the single one */
+  function cum(list){const out=[],acc=new Float32Array(W*W);
+    for(let k=0;k<NS;k++){for(const b of list){const u=b.tr[k][0],v=b.tr[k][1];
+        for(let y=0;y<W;y++){const m=(W/2-y)*pix/ARC;for(let x=0;x<W;x++){const l=(x-W/2)*pix/ARC;acc[y*W+x]+=Math.cos(2*Math.PI*(u*l+v*m));}}}
+      out.push(Float32Array.from(acc));}return out;}
+  D={bls,one,um,res,pix,bmin,bmx,all:cum(bls),single:cum([one])};}
+function draw(){if(!D)build();const n=+$('f3h').value,mode=$('f3m').value,list=mode==='one'?[D.one]:D.bls;
+  const s=$('f3a');clear(s);const sc=q=>[130+q[0]/D.um*115,130-q[1]/D.um*115];
+  el('line',{x1:130,y1:10,x2:130,y2:250,stroke:'var(--rule)'},s);el('line',{x1:10,y1:130,x2:250,y2:130,stroke:'var(--rule)'},s);
+  for(const b of list)for(let k=0;k<NS;k++)for(const sg of [1,-1]){const p=sc([sg*b.tr[k][0],sg*b.tr[k][1]]),on=k<n;
+    el('circle',{cx:p[0],cy:p[1],r:mode==='one'?(k===n-1?3.2:2):(k===n-1?1.7:1.1),fill:on?'var(--accent)':'var(--rule)','fill-opacity':on?1:0.45},s);}
+  el('text',{x:246,y:124,'text-anchor':'end'},s,'u');el('text',{x:136,y:20},s,'v');
+  {const kl=D.um/1e3,nice=[1,2,5,10,20,50,100,200,500,1000,2000],tk=nice.find(x=>x>=kl/2.2)||kl/2;
+   [-tk,tk].forEach(t=>{const X=130+t*1e3/D.um*115;el('line',{x1:X,y1:127,x2:X,y2:133,stroke:'var(--muted)'},s);el('text',{x:t>0?X+8:X,y:146,'text-anchor':t>0?'end':'middle','font-size':10},s,t>0?t+' kλ':String(t));
+     const Y=130-t*1e3/D.um*115;el('line',{x1:127,y1:Y,x2:133,y2:Y,stroke:'var(--muted)'},s);el('text',{x:124,y:Y+4,'text-anchor':'end','font-size':10},s,String(t));});
+   }
+  const vals=(mode==='one'?D.single:D.all)[n-1],cv=$('f3b'),ctx=cv.getContext('2d'),img=ctx.createImageData(W,W);
+  let mx=0;for(let i=0;i<W*W;i++)mx=Math.max(mx,Math.abs(vals[i]));
+  const Pos=hex(cssv('--line')||'#B2432E'),Neg=hex(cssv('--accent')||'#2C4F8C'),Bg=hex(cssv('--surface')||'#ffffff');
+  let side=0;const rin=12;
+  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=y*W+x,v=vals[i]/mx,c=v>=0?Pos:Neg,w=Math.pow(Math.abs(v),0.6);
+    if(Math.hypot(x-W/2,y-W/2)>rin)side=Math.max(side,Math.abs(v));
+    img.data[4*i]=Bg[0]+(c[0]-Bg[0])*w;img.data[4*i+1]=Bg[1]+(c[1]-Bg[1])*w;img.data[4*i+2]=Bg[2]+(c[2]-Bg[2])*w;img.data[4*i+3]=255;}
+  ctx.putImageData(img,0,0);
+  const hrs=(n-1)*0.25,npts=list.length*n*2;
+  $('f3acap').textContent=`uv 覆盖（16 面天线，已观测 ${hrs.toFixed(2)} 小时，${npts} 个点）`;
+  $('f3cap').innerHTML=`脏波束（点源响应），图宽 ${(W*D.pix).toFixed(2)}″；<span class="k2">红 = 正</span>，<span class="k1">蓝 = 负</span>`;
+  $('r3').innerHTML=`已观测 <strong>${hrs.toFixed(2)} h</strong>（时角 −3 h → ${(hrs-3).toFixed(2)} h）· 离中心 2 个分辨率以外最强的旁瓣 = 峰值的 <strong>${(side*100).toFixed(0)}%</strong><br>最长基线 ${D.bmx.toFixed(0)} m → H30α 分辨率约 λ/B<sub>max</sub> = <strong>${D.res.toFixed(2)}″</strong> · 最短基线 ${D.bmin.toFixed(0)} m → 最大可恢复尺度约 0.6 λ/B<sub>min</sub> = <strong>${(0.6*lam/D.bmin*ARC).toFixed(1)}″</strong>（示意）`;}
+function stop(){if(timer){clearInterval(timer);timer=null;}setIconBtn($('f3go'),'play','播放地球自转','地球自转');}
+function play(){if(timer){stop();return;}if(RMo){$('f3h').value=NS;draw();return;}
+  $('f3h').value=1;draw();setIconBtn($('f3go'),'pause','暂停地球自转','地球自转');
+  timer=setInterval(()=>{const n=+$('f3h').value;if(n>=NS){stop();return;}$('f3h').value=n+1;draw();},260);}
+$('cfg').addEventListener('change',()=>{stop();D=null;draw();});
+$('f3m').addEventListener('change',draw);
+$('f3h').addEventListener('input',()=>{stop();draw();});
+$('f3go').addEventListener('click',play);
+window.f3=draw;draw();
+})();
+
+/* 4 maximum recoverable scale */
+function f4(){const sw=+$('ms').value,L=+$('ml').value,s=$('f4');clear(s);
+  const sg=sw/2.3548,Lg=L/2.3548,R=40,X=x=>58+(x+R)/(2*R)*562,Y=v=>150-v*110;
+  el('line',{x1:58,y1:Y(0),x2:620,y2:Y(0),stroke:'var(--rule)'},s);
+  [1,0.5,0].forEach(v=>el('text',{x:54,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));el('text',{x:14,y:105,'text-anchor':'middle','font-size':11,transform:'rotate(-90 14 105)'},s,'亮度（真实峰值 = 1）');
+  el('text',{x:339,y:228,'text-anchor':'middle','font-size':11},s,'天空中的位置（角秒）');
+  let p1='',p2='',ret=0,orig=0;const k=sg/Math.sqrt(sg*sg+Lg*Lg);
+  for(let x=-R;x<=R;x+=0.2){const g=Math.exp(-x*x/(2*sg*sg)),f=g-k*Math.exp(-x*x/(2*(sg*sg+Lg*Lg)));p1+=(x>-R?'L':'M')+X(x).toFixed(1)+' '+Y(g).toFixed(1);p2+=(x>-R?'L':'M')+X(x).toFixed(1)+' '+Y(f).toFixed(1);if(Math.abs(x)<=sw/2){ret+=f;orig+=g;}}
+  el('path',{d:p1,fill:'none',stroke:'var(--noise)','stroke-width':1.6,'stroke-dasharray':'5 4'},s);
+  el('path',{d:p2,fill:'none',stroke:'var(--line)','stroke-width':2},s);
+  [-40,-20,0,20,40].forEach(t=>el('text',{x:X(t),y:206,'text-anchor':'middle'},s,t+'″'));
+  el('text',{x:X(R)-4,y:Y(1)+4,'text-anchor':'end'},s,'虚线：真实天空　实线：干涉仪看到的');
+  $('r4').innerHTML=`峰值保留 <strong>${(100*(1-k)).toFixed(0)}%</strong> · 源中心 ±s/2 范围内的流量保留 <strong>${(100*ret/orig).toFixed(0)}%</strong> · 整条曲线的总流量：0`;}
+['ms','ml'].forEach(i=>$(i).addEventListener('input',f4));f4();
+
+/* 5 Hanning */
+let n5=[];function gen5(){const r=seeded(Math.floor(Math.random()*1e6)+1);n5=[];for(let i=0;i<160;i++)n5.push(gaussR(r));}
+function rho1(a){const m=a.reduce((s,x)=>s+x,0)/a.length;let num=0,den=0;for(let i=0;i<a.length;i++){den+=(a[i]-m)**2;if(i)num+=(a[i]-m)*(a[i-1]-m);}return num/den;}
+function f5(){const h=$('hn').checked;let a=n5.slice();if(h){a=n5.map((v,i)=>0.25*(n5[i-1]??v)+0.5*v+0.25*(n5[i+1]??v));const sd=Math.sqrt(a.reduce((s,x)=>s+x*x,0)/a.length);a=a.map(x=>x/sd);}
+  const s=$('f5');clear(s);const X=i=>52+i/159*578,Y=v=>95-v*26;el('line',{x1:52,y1:95,x2:630,y2:95,stroke:'var(--rule)'},s);
+  [2,0,-2].forEach(v=>el('text',{x:48,y:Y(v)+4,'text-anchor':'end','font-size':11},s,(v>0?'+':'')+v+'σ'));el('text',{x:12,y:95,'text-anchor':'middle','font-size':11,transform:'rotate(-90 12 95)'},s,'噪声值');
+  const cl=v=>Math.max(-3.3,Math.min(3.3,v));let p='';a.forEach((v,i)=>{p+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(cl(v)).toFixed(1);});el('path',{d:p,fill:'none',stroke:h?'var(--accent)':'var(--noise)','stroke-width':1.5},s);
+  a.forEach((v,i)=>el('circle',{cx:X(i),cy:Y(cl(v)),r:1.4,fill:h?'var(--accent)':'var(--noise)'},s));
+  el('text',{x:341,y:184,'text-anchor':'middle'},s,'通道编号（频率方向）→');
+  const r=rho1(a),n=10;const fac=Math.sqrt(1+2*(n-1)/n*r);
+  $('r5').innerHTML=`本次模拟 ρ(1) = <strong>${r.toFixed(2)}</strong> · 把 10 个通道相加时，真实噪声约为 √n 公式的 <strong>${fac.toFixed(2)}</strong> 倍（只计相邻通道相关）`;}
+$('hn').addEventListener('change',f5);$('hr').addEventListener('click',()=>{gen5();f5();});gen5();f5();
+
+/* 6 dirty image and CLEAN */
+const N6=400,xs6=[];for(let i=0;i<N6;i++)xs6.push(i);
+const r6=seeded(5),us=[];for(let k=0;k<14;k++)us.push(0.012+0.05*r6());
+const beam6=new Float64Array(2*N6);for(let d=-N6;d<N6;d++){let s=0;us.forEach(u=>s+=Math.cos(2*Math.PI*u*d));beam6[d+N6]=s/us.length;}
+const srcs=[[170,1],[205,0.45]];const noise6=[];for(let i=0;i<N6;i++)noise6.push(0.015*gaussR(r6));
+const dirty6=xs6.map(x=>srcs.reduce((s,q)=>s+q[1]*beam6[x-q[0]+N6],0)+noise6[x]);
+let fwhm=1;for(let d=0;d<50;d++){if(beam6[d+N6]<0.5){fwhm=2*d;break;}}
+function f6(){const it=+$('ci').value,res=dirty6.slice(),comp=new Float64Array(N6),g=0.1;
+  let done=0;for(let n=0;n<it;n++){let pk=0,pi=0;for(let i=0;i<N6;i++)if(Math.abs(res[i])>Math.abs(pk)){pk=res[i];pi=i;}if(Math.abs(pk)<0.045)break;done=n+1;const a=g*pk;comp[pi]+=a;for(let i=0;i<N6;i++)res[i]-=a*beam6[i-pi+N6];}
+  const sg=fwhm/2.3548,rest=res.slice();for(let i=0;i<N6;i++)if(comp[i])for(let j=Math.max(0,i-60);j<Math.min(N6,i+60);j++)rest[j]+=comp[i]*Math.exp(-((j-i)**2)/(2*sg*sg));
+  const s=$('f6');clear(s);const X=i=>56+i/(N6-1)*570,Y=v=>150-v*110;
+  el('line',{x1:56,y1:Y(0),x2:626,y2:Y(0),stroke:'var(--rule)'},s);
+  el('line',{x1:56,y1:Y(1.15),x2:56,y2:Y(-0.45),stroke:'var(--muted)'},s);
+  [1,0.5,0,-0.4].forEach(v=>{el('line',{x1:52,y1:Y(v),x2:56,y2:Y(v),stroke:'var(--muted)'},s);el('text',{x:49,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v));});
+  el('text',{x:14,y:Y(0.35),'text-anchor':'middle','font-size':11,transform:`rotate(-90 14 ${Y(0.35)})`},s,'亮度（亮源峰值 = 1）');
+  el('text',{x:341,y:224,'text-anchor':'middle','font-size':11},s,'天空中的位置（沿一个方向，任意角度单位）→');
+  srcs.forEach(q=>el('line',{x1:X(q[0]),y1:Y(0),x2:X(q[0]),y2:Y(q[1]),stroke:'var(--tracer)','stroke-width':2},s));
+  let p='';dirty6.forEach((v,i)=>p+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1));el('path',{d:p,fill:'none',stroke:'var(--noise)','stroke-width':1.2},s);
+  if(it>0){let q='';rest.forEach((v,i)=>q+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1));el('path',{d:q,fill:'none',stroke:'var(--line)','stroke-width':1.8},s);}
+  el('text',{x:60,y:20},s).innerHTML='<tspan fill="var(--noise)" font-weight="600">灰：脏图</tspan>　<tspan fill="var(--line)" font-weight="600">红：CLEAN 后</tspan>　<tspan fill="var(--tracer)" font-weight="600">青色竖线：真实点源</tspan>';
+  const rms=Math.sqrt(res.reduce((a,v)=>a+v*v,0)/N6);
+  $('r6').innerHTML=`${done<it?`设定 ${it} 次，第 <strong>${done}</strong> 次后停止（残差最亮处已低于 3 倍噪声）`:`迭代 ${it} 次`} · 残差均方根 <strong>${rms.toFixed(3)}</strong>（脏图本身的均方根为 ${Math.sqrt(dirty6.reduce((a,v)=>a+v*v,0)/N6).toFixed(3)}）`;}
+$('ci').addEventListener('input',f6);f6();
+
+/* 7 data cube */
+const NX=48,NV=48,vchan=[];for(let k=0;k<NV;k++)vchan.push(-300+k*12.5);
+const cube=new Float32Array(NX*NX*NV);(function(){const r=seeded(3),inc=60*Math.PI/180,pa=30*Math.PI/180,vrot=200,sv=25;
+  for(let y=0;y<NX;y++)for(let x=0;x<NX;x++){const dx=x-NX/2+0.5,dy=y-NX/2+0.5;const xr=dx*Math.cos(pa)+dy*Math.sin(pa),yr=(-dx*Math.sin(pa)+dy*Math.cos(pa))/Math.cos(inc);const R=Math.hypot(xr,yr);
+    const I=Math.exp(-R/6)*(R<20?1:0),vlos=R>0?vrot*Math.sin(inc)*(xr/R)*(1-Math.exp(-R/2)):0;
+    for(let k=0;k<NV;k++){cube[(k*NX+y)*NX+x]=I*Math.exp(-((vchan[k]-vlos)**2)/(2*sv*sv))+0.04*gaussR(r);}}})();
+function f7(){const k=+$('cv').value,mom=$('cm').checked,cv=$('f7a'),ctx=cv.getContext('2d'),img=ctx.createImageData(NX,NX);
+  const acc=cssv('--accent')||'#2C4F8C',bg=cssv('--surface')||'#fff';function hex(c){c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return [parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)];}
+  const A=hex(acc),B=hex(bg);const map=new Float32Array(NX*NX);let mx=0;
+  for(let i=0;i<NX*NX;i++){let v=0;if(mom){for(let j=0;j<NV;j++)if(Math.abs(vchan[j])<=250)v+=cube[j*NX*NX+i]*12.5;}else v=cube[k*NX*NX+i];map[i]=v;mx=Math.max(mx,v);}
+  const top=mom?mx:0.9;for(let i=0;i<NX*NX;i++){const w=Math.max(0,Math.min(1,map[i]/top));img.data[4*i]=B[0]+(A[0]-B[0])*w;img.data[4*i+1]=B[1]+(A[1]-B[1])*w;img.data[4*i+2]=B[2]+(A[2]-B[2])*w;img.data[4*i+3]=255;}
+  ctx.putImageData(img,0,0);
+  $('f7cap').textContent=mom?'零阶矩图：−250 到 +250 km/s 的通道之和':`通道图：v = ${vchan[k].toFixed(1)} km/s`;
+  const s=$('f7b');clear(s);const spec=[];for(let j=0;j<NV;j++){let t=0;for(let i=0;i<NX*NX;i++)t+=cube[j*NX*NX+i];spec.push(t);}const sm=Math.max(...spec);
+  const X=v=>44+(v+300)/600*246,Y=f=>200-f/sm*160;
+  el('rect',{x:X(-250),y:30,width:X(250)-X(-250),height:170,fill:'var(--soft)'},s);
+  el('line',{x1:44,y1:200,x2:290,y2:200,stroke:'var(--rule)'},s);
+  [0,0.5,1].forEach(v=>el('text',{x:40,y:200-v*160+4,'text-anchor':'end','font-size':11},s,String(v)));el('text',{x:12,y:120,'text-anchor':'middle','font-size':11,transform:'rotate(-90 12 120)'},s,'整盘流量（峰值 = 1）');
+  let p='';spec.forEach((f,j)=>p+=(j?'L':'M')+X(vchan[j]).toFixed(1)+' '+Y(f).toFixed(1));el('path',{d:p,fill:'none',stroke:'var(--tracer)','stroke-width':2},s);
+  if(!mom)el('line',{x1:X(vchan[k]),y1:30,x2:X(vchan[k]),y2:200,stroke:'var(--line)','stroke-width':2},s);
+  [-300,-150,0,150,300].forEach(t=>el('text',{x:X(t),y:216,'text-anchor':'middle'},s,t));
+  el('text',{x:167,y:234,'text-anchor':'middle'},s,'速度 (km/s)');el('text',{x:167,y:20,'text-anchor':'middle'},s,'整盘光谱（双角形）');}
+['cv','cm'].forEach(i=>$(i).addEventListener('input',f7));f7();
+
+/* 8 units */
+function f8(){const th=+$('u1').value,ra=+$('u2').value,Bs=+$('u3').value,W=+$('u4').value,pix=+$('u5').value,Ab=1.1331*th*th/(pix*pix),np=Math.PI*ra*ra/(pix*pix),I=Bs*1.1331*th*th,S=np*I/Ab;
+  $('r8').innerHTML=`像素值 I = 表面亮度 × 一个波束的面积 = ${Bs.toFixed(2)} mJy/角秒² × 1.133 × ${th.toFixed(2)}² 角秒² = <strong>${I.toFixed(2)} mJy/beam</strong><br>波束 ${th.toFixed(2)}″，像素边长 ${pix.toFixed(2)}″ → 一个波束覆盖 A<sub>beam</sub> = 1.133 × (${th.toFixed(2)} / ${pix.toFixed(2)})² = <strong>${Ab.toFixed(1)}</strong> 个像素<br>孔径半径 ${ra.toFixed(1)}″ → 含 π × (${ra.toFixed(1)} / ${pix.toFixed(2)})² = <strong>${np.toFixed(0)}</strong> 个像素 = ${(np/Ab).toFixed(1)} 个波束<br>峰值通道的流量密度 S = ${np.toFixed(0)} × ${I.toFixed(2)} mJy/beam ÷ ${Ab.toFixed(1)} = <strong>${S.toFixed(1)} mJy</strong><br>对速度积分（高斯谱线，半高全宽 ${W} km/s）：F = 1.064 × S × W = <strong>${(1.0645*S*W/1000).toFixed(2)} Jy km/s</strong>`;f8c(th,pix,ra,np,Bs*2,W,S);}
+
+function f8c(th,pix,ra,np,I,W,Speak){const s=$('f8c');clear(s);
+  const prof=v=>Math.exp(-4*Math.LN2*v*v/(W*W)),bright=Math.min(1,0.25+0.75*I/10);
+  /* left: cube as a row of channel cards along the velocity axis; tint follows the line profile and the brightness slider */
+  const dvc=50,vs=[];for(let v=-300;v<=300;v+=dvc)vs.push(v);
+  const X=v=>60+(v+300)/600*250,y0=262,h=120,dx=56,dy=48;
+  el('line',{x1:X(-300)-6,y1:y0+10,x2:X(300)+dx/2,y2:y0+10,stroke:'var(--muted)'},s);
+  [-300,-150,0,150,300].forEach(t=>el('text',{x:X(t),y:y0+26,'text-anchor':'middle','font-size':11},s,String(t)));
+  el('text',{x:X(0),y:y0+42,'text-anchor':'middle','font-size':11},s,'速度 v (km/s) →');
+  let mid=null;
+  vs.forEach(v=>{const x=X(v),pts=[[x,y0],[x+dx,y0-dy],[x+dx,y0-dy-h],[x,y0-h]].map(q=>q.join(',')).join(' '),pct=Math.round(70*prof(v)*bright);
+    const isMid=v===0;el('polygon',{points:pts,fill:pct>=2?`color-mix(in srgb,var(--line) ${pct}%,var(--surface))`:'var(--soft)',stroke:isMid?'var(--accent)':'var(--rule)','stroke-width':isMid?2.2:1,opacity:0.92},s);
+    if(isMid)mid=[x,y0];});
+  /* the spectrum S(v) drawn over the cards, one dot per card */
+  const sy=v=>y0-dy/2-10-prof(v)*(h-10)*bright;
+  let p='';for(let v=-300;v<=300;v+=4)p+=(v>-300?'L':'M')+(X(v)+dx/2).toFixed(1)+' '+sy(v).toFixed(1);
+  el('path',{d:p,fill:'none',stroke:'var(--ink)','stroke-width':1.8},s);
+  vs.forEach(v=>el('circle',{cx:X(v)+dx/2,cy:sy(v),r:3,fill:'var(--ink)'},s));
+  el('text',{x:X(0)+dx/2,y:sy(0)-10,'font-size':11,'font-weight':600,'text-anchor':'middle'},s,`S(v)：峰值 ${Speak.toFixed(1)} mJy（高度只示意）`);
+  const fx=X(-300);
+  el('text',{x:fx-8,y:y0-h/2,'text-anchor':'middle','font-size':11,transform:`rotate(-90 ${fx-8} ${y0-h/2})`},s,'y（像素）');
+  el('text',{x:fx+dx/2-14,y:y0-dy/2+16,'font-size':11,transform:`rotate(${(-Math.atan2(dy,dx)*180/Math.PI).toFixed(1)} ${fx+dx/2-14} ${y0-dy/2+16})`},s,'x（像素）');
+  el('text',{x:X(0)+dx/2,y:y0-h-dy-12,'text-anchor':'middle','font-size':11},s,`每张卡片 = 一个通道（宽 ${dvc} km/s）`);
+  /* right: the middle card enlarged, fixed field of view in arcsec */
+  const ox=410,oy=36,Z=200,FOV=14,sc=Z/FOV,npx=FOV/pix;
+  el('rect',{x:ox,y:oy,width:Z,height:Z,fill:'var(--soft)',stroke:'var(--accent)','stroke-width':2},s);
+  el('line',{x1:mid[0]+dx,y1:mid[1]-dy-h,x2:ox,y2:oy,stroke:'var(--accent)','stroke-dasharray':'3 4'},s);
+  el('line',{x1:mid[0]+dx,y1:mid[1]-dy,x2:ox,y2:oy+Z,stroke:'var(--accent)','stroke-dasharray':'3 4'},s);
+  const cx=ox+Z/2,cy=oy+Z/2,cl=el('clipPath',{id:'f8cbox'},s);el('rect',{x:ox,y:oy,width:Z,height:Z},cl);
+  el('circle',{cx,cy,r:ra*sc,fill:'var(--line)','fill-opacity':(0.08+0.6*I/10).toFixed(2),stroke:'none'},s);
+  if(pix*sc>=2){const g0=el('g',{'clip-path':'url(#f8cbox)'},s);for(let k=0;k<=npx+1;k++){const g=ox+k*pix*sc;
+      el('line',{x1:g,y1:oy,x2:g,y2:oy+Z,stroke:'var(--ink)','stroke-opacity':0.22,'stroke-width':0.8},g0);const gy=oy+Z-k*pix*sc;el('line',{x1:ox,y1:gy,x2:ox+Z,y2:gy,stroke:'var(--ink)','stroke-opacity':0.22,'stroke-width':0.8},g0);}}
+  else el('text',{x:ox+Z/2,y:oy+Z-6,'text-anchor':'middle','font-size':10,fill:'var(--muted)'},s,'像素太密，网格未画出');
+  el('circle',{cx,cy,r:ra*sc,fill:'none',stroke:'var(--tracer)','stroke-width':2},s);
+  const br=th/2*sc,bx=ox+Math.max(br,6)+8,by=oy+Z-Math.max(br,6)-8;
+  const cp=el('clipPath',{id:'f8cclip'},s);el('circle',{cx:bx,cy:by,r:br},cp);
+  el('circle',{cx:bx,cy:by,r:br,fill:'var(--surface)','fill-opacity':0.7,stroke:'var(--ink)','stroke-width':1.4},s);
+  for(let k=-2*br;k<=2*br;k+=4)el('line',{x1:bx+k-br,y1:by+br,x2:bx+k+br,y2:by-br,stroke:'var(--ink)','stroke-opacity':0.45,'clip-path':'url(#f8cclip)'},s);
+  const step=npx>120?50:(npx>60?20:(npx>30?10:5));
+  for(let k=0;k<=npx;k+=step){const g=ox+k*pix*sc;if(g>ox+Z+0.5)break;el('text',{x:g,y:oy+Z+14,'text-anchor':'middle','font-size':10},s,String(k));el('text',{x:ox-4,y:oy+Z-k*pix*sc+3,'text-anchor':'end','font-size':10},s,String(k));}
+  el('text',{x:ox+Z/2,y:oy+Z+30,'text-anchor':'middle','font-size':11},s,'x（像素）');
+  el('text',{x:ox-26,y:oy+Z/2,'text-anchor':'middle','font-size':11,transform:`rotate(-90 ${ox-26} ${oy+Z/2})`},s,'y（像素）');
+  el('text',{x:ox+Z/2,y:oy-10,'text-anchor':'middle','font-size':11},s,`v = 0 通道：14″ = ${npx.toFixed(0)} 像素`);
+  el('text',{x:ox+Z/2,y:oy+Z+48,'text-anchor':'middle','font-size':11,fill:'var(--tracer)','font-weight':600},s,`青色圆 = 孔径（${np.toFixed(0)} 像素）`);
+  el('text',{x:636,y:oy+Z+66,'text-anchor':'end','font-size':10,'font-weight':600},s,`斜线圆 = beam 半高轮廓；一个 beam 的面积 = ${(1.1331*th*th/(pix*pix)).toFixed(1)} 像素`);}
+['u1','u2','u3','u4','u5'].forEach(i=>$(i).addEventListener('input',f8));f8();
+/* 8b point source smeared into a beam; pixel sum / A_beam; integration over velocity */
+function f8s(){const fw=+$('u8f').value,S0=2,sg=fw/2.3548,s=$('f8s');clear(s);$('u8fv').textContent=fw.toFixed(1);
+  /* left: 1D cut */
+  const R=12,X=x=>58+(x+R)/(2*R)*232,Y=v=>230-v*85;
+  el('line',{x1:58,y1:Y(0),x2:290,y2:Y(0),stroke:'var(--rule)'},s);
+  [0,1,2].forEach(v=>el('text',{x:54,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));
+  el('text',{x:14,y:Y(1),'text-anchor':'middle','font-size':11,transform:`rotate(-90 14 ${Y(1)})`},s,'像素值 (mJy/beam)');
+  [-10,-5,0,5,10].forEach(t=>el('text',{x:X(t),y:Y(0)+16,'text-anchor':'middle','font-size':11},s,String(t)));
+  el('text',{x:174,y:Y(0)+32,'text-anchor':'middle','font-size':11},s,'位置（像素）');
+  let p='';for(let x=-R;x<=R+1e-9;x+=0.1){p+=(x>-R?'L':'M')+X(x).toFixed(1)+' '+Y(S0*Math.exp(-x*x/(2*sg*sg))).toFixed(1);}
+  el('path',{d:p,fill:'none',stroke:'var(--line)','stroke-width':2.2},s);
+  el('line',{x1:X(0),y1:Y(0),x2:X(0),y2:Y(0)-150,stroke:'var(--accent)','stroke-width':3},s);
+  el('path',{d:`M${X(0)} ${Y(0)-158} l-5 9 l10 0 z`,fill:'var(--accent)'},s);
+  el('text',{x:290,y:20,'text-anchor':'end',fill:'var(--accent)','font-size':11,'font-weight':600},s,'蓝：真实天空，点源，宽度为零');
+  el('text',{x:290,y:34,'text-anchor':'end',fill:'var(--accent)','font-size':11},s,'总流量 2 mJy');
+  el('line',{x1:X(-fw/2),y1:Y(1),x2:X(fw/2),y2:Y(1),stroke:'var(--line)','stroke-dasharray':'3 3'},s);
+  el('text',{x:X(fw/2)+4,y:Y(1)+4,fill:'var(--line)','font-size':11},s,'半高全宽');
+  el('text',{x:62,y:Y(2)-8,fill:'var(--line)','font-size':11,'font-weight':600},s,'红：图上，峰值 2 mJy/beam');
+  /* right: pixel grid */
+  const G=25,c=10,ox=340,oy=40;let sum=0,mx=S0;const hx=h=>{h=(h||'').trim().replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];},P=hx(cssv('--line')),Sf=hx(cssv('--soft'));
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const dx=i-(G-1)/2,dy=j-(G-1)/2,v=S0*Math.exp(-(dx*dx+dy*dy)/(2*sg*sg));sum+=v;const t=Math.pow(v/mx,0.7);
+    const col=`rgb(${[0,1,2].map(k=>Math.round(Sf[k]+(P[k]-Sf[k])*t)).join(',')})`;el('rect',{x:ox+i*c,y:oy+j*c,width:c-1,height:c-1,fill:col},s);}
+  const gx=ox+(G-1)/2*c+c/2-0.5,gy=oy+(G-1)/2*c+c/2-0.5;el('circle',{cx:gx,cy:gy,r:fw/2*c,fill:'none',stroke:'var(--ink)','stroke-dasharray':'3 3'},s);
+  el('circle',{cx:gx,cy:gy,r:Math.sqrt(1.1331/Math.PI)*fw*c,fill:'none',stroke:'var(--tracer)','stroke-width':1.6},s);
+  el('text',{x:ox,y:oy-22,'font-size':11},s,'同一个斑落在像素网格上');el('text',{x:ox,y:oy-8,'font-size':11},s).innerHTML='<tspan font-weight="600">虚线圈 = 半高轮廓</tspan>　<tspan fill="var(--tracer)" font-weight="600">青色圈 = 一个 beam 的面积</tspan>';
+  el('text',{x:ox+G*c/2,y:oy+G*c+16,'text-anchor':'middle','font-size':11},s,'x（像素）→');
+  el('text',{x:ox-8,y:oy+G*c/2,'text-anchor':'middle','font-size':11,transform:`rotate(-90 ${ox-8} ${oy+G*c/2})`},s,'y（像素）→');
+  const Ab=1.1331*fw*fw;
+  $('r8s').innerHTML=`像素值加起来 Σ = <strong>${sum.toFixed(1)}</strong> mJy/beam × 像素 · 一个波束占 A<sub>beam</sub> = 1.133 × ${fw.toFixed(1)}² = <strong>${Ab.toFixed(1)}</strong> 个像素 · Σ ÷ A<sub>beam</sub> = <strong>${(sum/Ab).toFixed(2)} mJy</strong>（= 点源的总流量）`;}
+$('u8f').addEventListener('input',f8s);f8s();
+function f8t(){const dv=+$('u8c').value,S0=3,W=200,sg=W/2.3548,s=$('f8t');clear(s);
+  const R=300,X=v=>58+(v+R)/(2*R)*566,Y=f=>190-f*50;
+  el('line',{x1:58,y1:Y(0),x2:624,y2:Y(0),stroke:'var(--rule)'},s);
+  [0,1,2,3].forEach(v=>el('text',{x:54,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));
+  el('text',{x:14,y:Y(1.5),'text-anchor':'middle','font-size':11,transform:`rotate(-90 14 ${Y(1.5)})`},s,'流量密度 S (mJy)');
+  [-300,-200,-100,0,100,200,300].forEach(t=>el('text',{x:X(t),y:Y(0)+16,'text-anchor':'middle','font-size':11},s,String(t)));
+  el('text',{x:341,y:Y(0)+32,'text-anchor':'middle','font-size':11},s,'速度 (km/s)');
+  let area=0;for(let v=-R+dv/2;v<R;v+=dv){const f=S0*Math.exp(-v*v/(2*sg*sg));if(f<0.01)continue;area+=f*dv;
+    el('rect',{x:X(v-dv/2)+0.5,y:Y(f),width:X(v+dv/2)-X(v-dv/2)-1,height:Y(0)-Y(f),fill:'var(--line)',opacity:.55},s);}
+  let p='';for(let v=-R;v<=R;v+=2)p+=(v>-R?'L':'M')+X(v).toFixed(1)+' '+Y(S0*Math.exp(-v*v/(2*sg*sg))).toFixed(1);
+  el('path',{d:p,fill:'none',stroke:'var(--muted)','stroke-width':1.5},s);
+  const v0=dv/2,f0=S0*Math.exp(-v0*v0/(2*sg*sg));
+  el('text',{x:X(70),y:Y(S0)+4,'font-size':11,fill:'var(--line)'},s,`一个通道：${f0.toFixed(2)} mJy × ${dv} km/s`);
+  $('r8t').innerHTML=`${Math.round(2*R/dv)} 个通道，每个宽 ${dv} km/s · 所有柱子面积之和 Σ S Δv = <strong>${area.toFixed(0)} mJy km/s</strong> = <strong>${(area/1000).toFixed(3)} Jy km/s</strong>（理论值 1.064 × 峰值 × 半高全宽 = ${(1.0645*S0*W).toFixed(0)} mJy km/s）`;}
+$('u8c').addEventListener('change',f8t);f8t();
+
+
+/* 9 PB correction */
+function f9(){const off=+$('po').value,view=$('pv').value,fw=25.1,R=30,s=$('f9');clear(s);
+  const pb=o=>Math.exp(-4*Math.log(2)*o*o/(fw*fw)),rc=fw*Math.sqrt(Math.log(5)/(4*Math.log(2)));
+  const X=o=>62+(o+R)/(2*R)*558,Y=v=>170-v*110;
+  [[-R,-rc],[rc,R]].forEach(q=>el('rect',{x:X(q[0]),y:20,width:X(q[1])-X(q[0]),height:150,fill:'var(--soft)'},s));
+  el('line',{x1:62,y1:Y(0),x2:620,y2:Y(0),stroke:'var(--rule)'},s);
+  [0,0.5,1].forEach(v=>el('text',{x:58,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));el('text',{x:16,y:105,'text-anchor':'middle','font-size':11,transform:'rotate(-90 16 105)'},s,'图上的亮度 (mJy)');
+  const sig=0.12;let up='',dn='';for(let o=-R;o<=R;o+=0.25){const n=view==='c'?sig/pb(o):sig;const nn=Math.min(n,1.4);up+=(o>-R?'L':'M')+X(o).toFixed(1)+' '+Y(nn).toFixed(1);dn=' L'+X(o).toFixed(1)+' '+Y(-Math.min(n,0.25)*0+0).toFixed(1)+dn;}
+  let band='';for(let o=-R;o<=R;o+=0.25){const n=Math.min(view==='c'?sig/pb(o):sig,1.4);band+=(o>-R?'L':'M')+X(o).toFixed(1)+' '+Y(n).toFixed(1);}
+  for(let o=R;o>=-R;o-=0.25){band+='L'+X(o).toFixed(1)+' '+Y(0).toFixed(1);}
+  el('path',{d:band+'Z',fill:'var(--noise)',opacity:.35},s);
+  const amp=view==='c'?1:pb(off);el('line',{x1:X(off),y1:Y(0),x2:X(off),y2:Y(amp),stroke:'var(--line)','stroke-width':4},s);
+  el('circle',{cx:X(off),cy:Y(amp),r:5,fill:'var(--line)'},s);
+  [-30,-15,0,15,30].forEach(t=>el('text',{x:X(t),y:190,'text-anchor':'middle'},s,t+'″'));
+  el('text',{x:X(0),y:206,'text-anchor':'middle'},s,'偏离视场中心的角度（H30α，半高全宽 25″）');
+  $('r9').innerHTML=`源所在处响应 ${pb(off).toFixed(2)} · 图上源的高度 <strong>${amp.toFixed(2)} mJy</strong> · 那里的噪声 <strong>${(view==='c'?sig/pb(off):sig).toFixed(2)} mJy</strong> · 信噪比 ${(amp/(view==='c'?sig/pb(off):sig)).toFixed(1)}（两种立方相同）`;}
+['po','pv'].forEach(i=>$(i).addEventListener('input',f9));f9();
+/* 9b 2D primary-beam correction: response map + mask, one channel before/after */
+(function(){const N=120,FOV=30,fw=25.1,rc=fw*Math.sqrt(Math.log(5)/(4*Math.log(2))),dp=2*FOV/N,sig=0.08;
+  const srcs=[[0,0],[7,5],[-12,-6],[4,-15]],sb=3/2.3548;
+  const pbf=(x,y)=>Math.exp(-4*Math.LN2*(x*x+y*y)/(fw*fw));
+  const r=seeded(97),raw=new Float32Array(N*N);for(let i=0;i<N*N;i++)raw[i]=gaussR(r);
+  const nz=new Float32Array(N*N),k=1.2,R=3;let ss=0;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const xx=x+i,yy=y+j;if(xx<0||yy<0||xx>=N||yy>=N)continue;v+=raw[yy*N+xx]*Math.exp(-(i*i+j*j)/(2*k*k));}nz[y*N+x]=v;ss+=v*v;}
+  const nr=Math.sqrt(ss/(N*N));for(let i=0;i<N*N;i++)nz[i]*=sig/nr;
+  const pos=i=>(i+0.5)*dp-FOV;
+  const sky=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;srcs.forEach(([sx,sy])=>{v+=Math.exp(-((pos(x)-sx)**2+(pos(y)-sy)**2)/(2*sb*sb));});sky[y*N+x]=v;}
+  const hx=h=>{h=(h||'').trim().replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];};
+  const M=[52,12,576,536];/* plot box: left, top, size x, size y in canvas px (canvas is 600) */
+  function frame(c,title){const ink=cssv('--ink'),mut=cssv('--muted');c.strokeStyle=mut;c.lineWidth=1.5;c.strokeRect(M[0],M[1],M[2]-M[0],M[3]-M[1]);
+    c.fillStyle=ink;c.font='20px "IBM Plex Sans","Noto Sans SC",sans-serif';c.textAlign='center';
+    [-30,-15,0,15,30].forEach(t=>{const X=M[0]+(t+FOV)/(2*FOV)*(M[2]-M[0]),Y=M[1]+(FOV-t)/(2*FOV)*(M[3]-M[1]);c.fillText(t+'″',X,M[3]+24);c.textAlign='right';c.fillText(String(t),M[0]-6,Y+7);c.textAlign='center';});
+    c.save();c.translate(14,(M[1]+M[3])/2);c.rotate(-Math.PI/2);c.fillText('赤纬方向偏移（角秒）',0,0);c.restore();
+    c.fillText('赤经方向偏移（角秒）',(M[0]+M[2])/2,598-2);}
+  function img(c,f){const off=document.createElement('canvas');off.width=N;off.height=N;const oc=off.getContext('2d'),im=oc.createImageData(N,N);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const o=((N-1-y)*N+x)*4,col=f(x,y);im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=255;}
+    oc.putImageData(im,0,0);c.imageSmoothingEnabled=true;c.drawImage(off,M[0],M[1],M[2]-M[0],M[3]-M[1]);}
+  const P2=(x,y)=>[M[0]+(x+FOV)/(2*FOV)*(M[2]-M[0]),M[1]+(FOV-y)/(2*FOV)*(M[3]-M[1])],SC=(M[2]-M[0])/(2*FOV);
+  function hatch(c){c.save();c.beginPath();c.rect(M[0],M[1],M[2]-M[0],M[3]-M[1]);const [cx,cy]=P2(0,0);c.arc(cx,cy,rc*SC,0,2*Math.PI,true);c.clip();
+    c.strokeStyle=cssv('--muted');c.globalAlpha=0.55;c.lineWidth=1.2;for(let k=-600;k<1200;k+=12){c.beginPath();c.moveTo(k,0);c.lineTo(k+600,600);c.stroke();}c.restore();c.globalAlpha=1;}
+  function ring(c,rr,col,dash,lab){const [cx,cy]=P2(0,0);c.strokeStyle=col;c.lineWidth=2.4;c.setLineDash(dash);c.beginPath();c.arc(cx,cy,rr*SC,0,2*Math.PI);c.stroke();c.setLineDash([]);
+    c.fillStyle=col;c.font='bold 19px "IBM Plex Sans","Noto Sans SC",sans-serif';c.textAlign='left';c.fillText(lab,cx+rr*SC*0.72+4,cy-rr*SC*0.72-4);}
+  function draw(){const view=$('pb2v').value,soft=hx(cssv('--soft')),acc=hx(cssv('--accent')),red=hx(cssv('--line')),mutc=hx(cssv('--noise'));
+    /* left: response map */
+    {const cv=$('pb2a'),c=cv.getContext('2d');c.clearRect(0,0,600,600);
+     img(c,(x,y)=>{const v=pbf(pos(x),pos(y));return [0,1,2].map(i=>Math.round(soft[i]+(acc[i]-soft[i])*v));});
+     hatch(c);ring(c,rc,cssv('--line'),[10,7],'0.2');const r5=fw/2;ring(c,r5,cssv('--ink'),[4,5],'0.5');frame(c);}
+    /* right: one channel */
+    {const cv=$('pb2b'),c=cv.getContext('2d');c.clearRect(0,0,600,600);const top=1.2;
+     img(c,(x,y)=>{const X=pos(x),Y=pos(y),pb=pbf(X,Y),i=y*N+x,u=sky[i]*pb+nz[i];
+       if(view==='c'&&pb<0.2)return soft;const v=(view==='c'?u/pb:u)/top,col=v>=0?red:acc,t=Math.min(1,Math.abs(v));return [0,1,2].map(k=>Math.round(soft[k]+(col[k]-soft[k])*t));});
+     if(view==='c')hatch(c);
+     c.strokeStyle=cssv('--muted');c.lineWidth=2;srcs.forEach(([sx,sy])=>{const [px,py]=P2(sx,sy);c.beginPath();c.arc(px,py,24,0,2*Math.PI);c.stroke();});
+     ring(c,rc,cssv('--line'),[10,7],'0.2');frame(c);}
+    $('pb2cap').textContent=view==='c'?'校正后（pbcor）：源恢复到 1，噪声向外变大，斜线区（掩膜）去掉':'校正前：源越靠外越暗，噪声处处一样';
+    $('rpb2').innerHTML=srcs.map(([sx,sy],j)=>{const pb=pbf(sx,sy),rr=Math.hypot(sx,sy);return `源 ${j+1}（离中心 ${rr.toFixed(0)}″，响应 ${pb.toFixed(2)}）：校正前 ${pb.toFixed(2)} mJy/beam，噪声 ${sig.toFixed(2)} → 校正后 <strong>1.00</strong>，噪声 ${(sig/pb).toFixed(2)} · 信噪比都是 ${(pb/sig).toFixed(1)}`;}).join('<br>')+`<br>0.2 截断半径 ${rc.toFixed(1)}″`;}
+  $('pb2v').addEventListener('change',draw);
+  $('pb2t').addEventListener('click',()=>{$('pb2v').value=$('pb2v').value==='c'?'u':'c';draw();});
+  draw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+  const mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.addEventListener)mq.addEventListener('change',draw);})();
+
+
+/* 10 aperture noise */
+function f10(){const na=+$('na').value,nb=+$('nb').value,s=$('f10');clear(s);const X=n=>62+n/400*548,ym=20,Y=v=>170-v/ym*150;
+  el('line',{x1:62,y1:170,x2:610,y2:170,stroke:'var(--rule)'},s);
+  [0,5,10,15,20].forEach(v=>el('text',{x:58,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));el('text',{x:14,y:95,'text-anchor':'middle','font-size':11,transform:'rotate(-90 14 95)'},s,'孔径噪声（单波束 = 1）');
+  let p='',q='';for(let n=1;n<=400;n+=2){p+=(n>1?'L':'M')+X(n).toFixed(1)+' '+Y(Math.sqrt(n)).toFixed(1);q+=(n>1?'L':'M')+X(n).toFixed(1)+' '+Y(Math.sqrt(n/nb)).toFixed(1);}
+  el('path',{d:q,fill:'none',stroke:'var(--noise)','stroke-width':1.5,'stroke-dasharray':'5 4'},s);
+  el('path',{d:p,fill:'none',stroke:'var(--accent)','stroke-width':2},s);
+  el('circle',{cx:X(na),cy:Y(Math.sqrt(na)),r:5,fill:'var(--accent)'},s);
+  [0,100,200,300,400].forEach(t=>el('text',{x:X(t),y:188,'text-anchor':'middle'},s,t));
+  el('text',{x:336,y:207,'text-anchor':'middle'},s,'孔径大小（波束数）');
+  $('r10').innerHTML=`孔径 ${na} 个波束：噪声 ≈ √${na} = <strong>${Math.sqrt(na).toFixed(1)}</strong> 倍单波束噪声 · 若误当像素独立：√(${na}/${nb}) = ${Math.sqrt(na/nb).toFixed(2)}（低估 ${Math.sqrt(nb).toFixed(1)} 倍）`;}
+['na','nb'].forEach(i=>$(i).addEventListener('input',f10));f10();
+
+/* 11 baseline fit */
+let n11=[];function gen11(){const r=seeded(Math.floor(Math.random()*1e6)+1);n11=[];for(let i=0;i<241;i++)n11.push(gaussR(r));}
+function f11(){const one=$('bo').checked,v=[],y=[],W=200,ex=Math.max(300,W/2+60),sig=0.35;
+  for(let i=0;i<241;i++){const vv=-1200+i*10;v.push(vv);y.push(0.3+0.0004*vv+0.9*Math.exp(-vv*vv/(2*(W/1.52/2.3548)**2))*1+sig*n11[i]);}
+  const use=v.map((vv,i)=>Math.abs(vv)>ex&&(!one||vv>0));
+  let n=0,sx=0,sy=0,sxx=0,sxy=0;v.forEach((vv,i)=>{if(use[i]){n++;sx+=vv;sy+=y[i];sxx+=vv*vv;sxy+=vv*y[i];}});
+  const den=n*sxx-sx*sx,b=(n*sxy-sx*sy)/den,a=(sy-b*sx)/n,mx=sx/n,Sxx=sxx-n*mx*mx;
+  const s=$('f11');clear(s);const X=vv=>56+(vv+1200)/2400*574,Y=f=>160-f*80;
+  [0,0.5,1,1.5].forEach(v=>el('text',{x:52,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));el('text',{x:14,y:110,'text-anchor':'middle','font-size':11,transform:'rotate(-90 14 110)'},s,'流量密度（任意单位）');
+  el('text',{x:343,y:240,'text-anchor':'middle','font-size':11},s,'速度 (km/s)');
+  el('rect',{x:X(-W/2),y:20,width:X(W/2)-X(-W/2),height:180,fill:'var(--hl)'},s);
+  let band='';for(let vv=-1200;vv<=1200;vv+=20){const e=sig*Math.sqrt(1/n+(vv-mx)**2/Sxx);band+=(vv>-1200?'L':'M')+X(vv).toFixed(1)+' '+Y(a+b*vv+e).toFixed(1);}
+  for(let vv=1200;vv>=-1200;vv-=20){const e=sig*Math.sqrt(1/n+(vv-mx)**2/Sxx);band+='L'+X(vv).toFixed(1)+' '+Y(a+b*vv-e).toFixed(1);}
+  el('path',{d:band+'Z',fill:'var(--accent)',opacity:.15},s);
+  let p='';v.forEach((vv,i)=>p+=(i?'L':'M')+X(vv).toFixed(1)+' '+Y(y[i]).toFixed(1));el('path',{d:p,fill:'none',stroke:'var(--noise)','stroke-width':1},s);
+  v.forEach((vv,i)=>{if(use[i])el('circle',{cx:X(vv),cy:Y(y[i]),r:1.6,fill:'var(--accent)'},s);});
+  el('line',{x1:X(-1200),y1:Y(a+b*-1200),x2:X(1200),y2:Y(a+b*1200),stroke:'var(--accent)','stroke-width':2},s);
+  [-1200,-600,0,600,1200].forEach(t=>el('text',{x:X(t),y:216,'text-anchor':t===1200?'end':'middle'},s,t));
+  el('text',{x:X(0),y:14,'text-anchor':'middle'},s,'谱线窗口');
+  let F=0;const eW=sig*Math.sqrt(1/n+(0-mx)**2/Sxx);v.forEach((vv,i)=>{if(Math.abs(vv)<=W/2)F+=(y[i]-a-b*vv)*10;});
+  const nw=W/10+1,sNom=sig*Math.sqrt(nw)*10,sBase=eW*nw*10;
+  $('r11').innerHTML=`拟合用 ${n} 个通道 · 窗口内扣基线后的流量 ${F.toFixed(0)}（任意单位）· 只算通道噪声的误差 ${sNom.toFixed(0)}，基线误差带来的额外误差 <strong>${sBase.toFixed(0)}</strong>（合计约为前者的 ${(Math.sqrt(sNom*sNom+sBase*sBase)/sNom).toFixed(2)} 倍）`;}
+$('bo').addEventListener('change',f11);$('brg').addEventListener('click',()=>{gen11();f11();});gen11();f11();
+/* 12 sensitivity */
+(function(){
+  /* ① radiometer equation */
+  function fa(){const t=+$('sn-t').value,N=+$('sn-n').value,w=+$('sn-w').value,dv=+$('sn-dv').value,s=$('sn-a');clear(s);
+    const nb=N*(N-1)/2,ref=43*42/2,rel=(tt)=>w/Math.sqrt((nb/ref)*(dv/10)*tt);
+    const X=tt=>60+Math.log10(tt/0.1)/Math.log10(80)*560,Y=v=>200-(Math.log10(Math.min(Math.max(v,0.1),100))+1)/3*180;
+    el('line',{x1:60,y1:200,x2:620,y2:200,stroke:'var(--rule)'},s);el('line',{x1:60,y1:20,x2:60,y2:200,stroke:'var(--muted)'},s);
+    [0.1,0.25,0.5,1,2,4,8].forEach(tt=>el('text',{x:X(tt),y:216,'text-anchor':'middle','font-size':11},s,String(tt)));
+    el('text',{x:340,y:234,'text-anchor':'middle','font-size':11},s,'积分时间 t（小时，对数轴）');
+    [0.1,0.3,1,3,10,30,100].forEach(v=>el('text',{x:54,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));
+    el('text',{x:16,y:110,'text-anchor':'middle','font-size':11,transform:'rotate(-90 16 110)'},s,'相对噪声（参考 = 1，对数轴）');
+    el('line',{x1:60,y1:Y(1),x2:620,y2:Y(1),stroke:'var(--rule)','stroke-dasharray':'3 4'},s);
+    let p='';for(let i=0;i<=200;i++){const tt=0.1*Math.pow(80,i/200);p+=(i?'L':'M')+X(tt).toFixed(1)+' '+Y(rel(tt)).toFixed(1);}
+    el('path',{d:p,fill:'none',stroke:'var(--accent)','stroke-width':2},s);
+    el('circle',{cx:X(t),cy:Y(rel(t)),r:6,fill:'var(--line)'},s);
+    $('sn-ra').innerHTML=`${N} 面天线 = ${nb} 条基线 · 积分 ${t.toFixed(1)} 小时 · 通道 ${dv} km/s → 相对噪声 <strong>${rel(t).toFixed(2)}</strong> · 要达到参考噪声 1，需要积分 <strong>${(t*rel(t)**2).toFixed(1)} 小时</strong>（时间 ∝ 噪声²）`;}
+  ['sn-t','sn-n','sn-dv'].forEach(i=>$(i).addEventListener('input',fa));$('sn-w').addEventListener('change',fa);fa();
+  /* ② channel width, window, aperture */
+  const base=[];{const r=seeded(2024);for(let i=0;i<1200;i++)base.push(gaussR(r));}
+  function fb(){const dv=+$('sn-cw').value,W=+$('sn-W').value,nb=+$('sn-nb').value,s=$('sn-b');clear(s);
+    const sc=Math.sqrt(10/dv)*Math.sqrt(nb),R=600,nch=Math.floor(2*R/dv),X=v=>56+(v+R)/(2*R)*568,Y=f=>110-f*2.2;
+    el('line',{x1:56,y1:110,x2:624,y2:110,stroke:'var(--rule)'},s);
+    [-40,-20,0,20,40].forEach(v=>el('text',{x:52,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));
+    el('text',{x:14,y:110,'text-anchor':'middle','font-size':11,transform:'rotate(-90 14 110)'},s,'孔径谱 S (mJy)');
+    [-600,-300,0,300,600].forEach(t=>el('text',{x:X(t),y:206,'text-anchor':'middle','font-size':11},s,String(t)));
+    el('text',{x:340,y:224,'text-anchor':'middle','font-size':11},s,'速度 (km/s)');
+    el('rect',{x:X(-W/2),y:22,width:X(W/2)-X(-W/2),height:176,fill:'var(--hl)'},s);
+    let n=0;for(let i=0;i<nch;i++){const v=-R+(i+0.5)*dv,val=Math.max(-40,Math.min(40,base[i]*sc)),inw=Math.abs(v)<=W/2;if(inw)n++;
+      el('rect',{x:X(v-dv/2)+0.3,y:Math.min(Y(val),110),width:Math.max(0.6,X(v+dv/2)-X(v-dv/2)-0.6),height:Math.abs(Y(val)-110),fill:inw?'var(--line)':'var(--noise)',opacity:inw?0.75:0.55},s);}
+    el('text',{x:X(0),y:18,'text-anchor':'middle','font-size':11},s,'积分窗口');
+    const sch=Math.sqrt(10/dv),rms=sch*Math.sqrt(nb),snom=rms*Math.sqrt(n)*dv;
+    $('sn-rb').innerHTML=`σ<sub>chan</sub> = 1 × √(10/${dv}) = <strong>${sch.toFixed(2)}</strong> mJy/beam · 孔径谱 rms = σ<sub>chan</sub> × √${nb} = ${rms.toFixed(1)} mJy · 窗口内 n = ${n} 个通道 · σ<sub>nom</sub> = ${rms.toFixed(1)} × √${n} × ${dv} = <strong>${snom.toFixed(0)} mJy km/s</strong>（≈ √(10 × W × N<sub>beam</sub>) = ${Math.sqrt(10*W*nb).toFixed(0)}，与通道宽度无关）`;}
+  ['sn-cw','sn-W','sn-nb'].forEach(i=>$(i).addEventListener('input',fb));fb();
+  /* ③ simulation: white-noise vs propagated uncertainty */
+  let seed=7;
+  function fc(){const han=$('sn-h').checked,one=$('sn-o').checked,s=$('sn-c');clear(s);
+    const C=160,win=one?[130,150]:[70,90],guard=4,r=seeded(seed),rho=han?[1,2/3,1/6]:[1];
+    const use=[];for(let i=0;i<C;i++){const inW=i>=win[0]-guard&&i<=win[1]+guard;use.push(!inW&&(!one||i<win[0]-guard));}
+    /* weights w_i for F = sum_win (S_i - a - b i) */
+    let n=0,sx=0,sxx=0;for(let i=0;i<C;i++)if(use[i]){n++;sx+=i;sxx+=i*i;}const mx=sx/n,Sxx=sxx-n*mx*mx;
+    const nw=win[1]-win[0]+1;let sumv=0;for(let i=win[0];i<=win[1];i++)sumv+=i;
+    const w=new Float64Array(C);for(let i=0;i<C;i++){if(i>=win[0]&&i<=win[1])w[i]+=1;if(use[i]){w[i]-=nw/n+(i-mx)/Sxx*(sumv-nw*mx);}}
+    let q=0;for(let i=0;i<C;i++)for(let k=-2;k<=2;k++){const j=i+k;if(j<0||j>=C)continue;q+=w[i]*w[j]*(rho[Math.abs(k)]||0);}
+    const A=[],B=[];
+    for(let m=0;m<1500;m++){const z=[];for(let i=0;i<C+2;i++)z.push(gaussR(r));const y=[];for(let i=0;i<C;i++)y.push(han?(0.25*z[i]+0.5*z[i+1]+0.25*z[i+2])/Math.sqrt(0.375):z[i+1]);
+      let sy=0,sxy=0;for(let i=0;i<C;i++)if(use[i]){sy+=y[i];sxy+=i*y[i];}const b=(sxy-mx*sy)/Sxx,a=sy/n-b*mx;
+      let F=0;for(let i=win[0];i<=win[1];i++)F+=y[i]-a-b*i;
+      let rr=0;for(let i=0;i<C;i++)if(use[i]){const e=y[i]-a-b*i;rr+=e*e;}const rms=Math.sqrt(rr/(n-2));
+      A.push(F/(rms*Math.sqrt(nw)));B.push(F/(rms*Math.sqrt(q)));}
+    const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length);};
+    const X=v=>60+(v+6)/12*560,bw=0.25,nbin=48,Hm=0.5,Y=f=>210-f/Hm*185;
+    el('line',{x1:60,y1:210,x2:620,y2:210,stroke:'var(--rule)'},s);
+    [-4,-3,-2,-1,0,1,2,3,4].forEach(t=>el('text',{x:X(t),y:226,'text-anchor':'middle','font-size':11},s,String(t)));
+    el('text',{x:340,y:244,'text-anchor':'middle','font-size':11},s,'S/N（纯噪声，应当围绕 0、宽度为 1）');
+    [0,0.2,0.4].forEach(v=>el('text',{x:54,y:Y(v)+4,'text-anchor':'end','font-size':11},s,String(v)));
+    el('text',{x:16,y:115,'text-anchor':'middle','font-size':11,transform:'rotate(-90 16 115)'},s,'概率密度');
+    [[A,'var(--noise)',0.55],[B,'var(--accent)',0.55]].forEach(([arr,col,op])=>{const h=new Array(nbin).fill(0);arr.forEach(v=>{const k=Math.min(nbin-1,Math.max(0,Math.floor((v+6)/bw)));h[k]++;});
+      h.forEach((c,k)=>{const d=c/arr.length/bw;el('rect',{x:X(-6+k*bw)+0.5,y:Y(d),width:X(bw)-X(0)-1,height:210-Y(d),fill:col,opacity:op},s);});});
+    let p='';for(let v=-6;v<=6;v+=0.05)p+=(v>-6?'L':'M')+X(v).toFixed(1)+' '+Y(Math.exp(-v*v/2)/Math.sqrt(2*Math.PI)).toFixed(1);
+    el('path',{d:p,fill:'none',stroke:'var(--ink)','stroke-width':1.8},s);
+    $('sn-rc').innerHTML=`S/N 的标准差：白噪声公式 <strong>${sd(A).toFixed(2)}</strong> · 传播误差 <strong>${sd(B).toFixed(2)}</strong> · 这一设定下 σ<sub>F</sub>/σ<sub>nom</sub> = ${(Math.sqrt(q)/Math.sqrt(nw)).toFixed(2)}`;}
+  $('sn-h').addEventListener('change',fc);$('sn-o').addEventListener('change',fc);$('sn-go').addEventListener('click',()=>{seed+=13;fc();});fc();
+  /* ④ tiers */
+  function fd(){const mu=+$('sn-tr').value,s=$('sn-d');clear(s);const X=v=>50+(v+3)/14*570,Y=f=>180-f/0.42*150;
+    [[-3,3,'var(--soft)','上限'],[3,5,'color-mix(in srgb,var(--accent) 22%,var(--surface))','边缘'],[5,11,'color-mix(in srgb,var(--line) 22%,var(--surface))','检出']].forEach(([a,b,c,l])=>{el('rect',{x:X(a),y:24,width:X(b)-X(a),height:156,fill:c},s);el('text',{x:(X(a)+X(b))/2,y:18,'text-anchor':'middle','font-size':11,'font-weight':600},s,l);});
+    el('line',{x1:50,y1:180,x2:620,y2:180,stroke:'var(--rule)'},s);
+    [-2,0,2,3,4,5,6,8,10].forEach(t=>el('text',{x:X(t),y:196,'text-anchor':'middle','font-size':11},s,String(t)));
+    el('text',{x:335,y:214,'text-anchor':'middle','font-size':11},s,'测得的 S/N');
+    el('text',{x:16,y:100,'text-anchor':'middle','font-size':11,transform:'rotate(-90 16 100)'},s,'概率密度');
+    let p='';for(let v=-3;v<=11;v+=0.05)p+=(v>-3?'L':'M')+X(v).toFixed(1)+' '+Y(Math.exp(-((v-mu)**2)/2)/Math.sqrt(2*Math.PI)).toFixed(1);
+    el('path',{d:p,fill:'none',stroke:'var(--ink)','stroke-width':2},s);
+    el('line',{x1:X(mu),y1:24,x2:X(mu),y2:180,stroke:'var(--ink)','stroke-dasharray':'3 3'},s);
+    const Phi=x=>{const t=1/(1+0.3275911*Math.abs(x)/Math.SQRT2),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x/2);return x>=0?0.5*(1+y):0.5*(1-y);};
+    const pu=Phi(3-mu),pm=Phi(5-mu)-Phi(3-mu),pd=1-Phi(5-mu);
+    $('sn-rd').innerHTML=`真实 S/N = ${mu.toFixed(1)} → 被测成上限的概率 <strong>${(100*pu).toFixed(0)}%</strong> · 边缘 <strong>${(100*pm).toFixed(0)}%</strong> · 检出 <strong>${(100*pd).toFixed(0)}%</strong>`;}
+  $('sn-tr').addEventListener('input',fd);fd();
+})();
+
+
+/* 12 mosaic */
+(function(){const s=$('f12');
+  [[0.2,'var(--soft)'],[0.5,'color-mix(in srgb,var(--accent) 18%,var(--surface))'],[0.8,'color-mix(in srgb,var(--accent) 40%,var(--surface))']].forEach(q=>{const r=70*Math.sqrt(Math.log(1/q[0])/Math.log(5));el('circle',{cx:150,cy:110,r:r,fill:q[1],stroke:'var(--rule)'},s);});
+  el('circle',{cx:150,cy:110,r:3,fill:'var(--ink)'},s);el('text',{x:150,y:205,'text-anchor':'middle'},s,'单次指向');
+  const pts=[[0,0]];for(let k=0;k<6;k++){const a=k*Math.PI/3;pts.push([46*Math.cos(a),46*Math.sin(a)]);}
+  el('rect',{x:385,y:30,width:190,height:160,rx:55,fill:'var(--soft)',stroke:'var(--rule)'},s);
+  pts.forEach(p=>el('circle',{cx:480+p[0],cy:110+p[1],r:34,fill:'color-mix(in srgb,var(--accent) 16%,transparent)',stroke:'var(--accent)','stroke-width':1},s));
+  pts.forEach(p=>el('circle',{cx:480+p[0],cy:110+p[1],r:2.5,fill:'var(--ink)'},s));
+  el('text',{x:480,y:205,'text-anchor':'middle'},s,'七个指向的拼接');})();
+
+/* 13 bands */
+const lines13=[['CO(1–0)',115.2712,'t'],['CS(2–1)',97.9810,'t'],['HCO⁺(1–0)',89.1885,'t'],['HCN(1–0)',88.6318,'t'],['H40α',99.0229,'h'],['CO(2–1)',230.5380,'t'],['¹³CO(2–1)',220.3987,'t'],['H30α',231.9009,'h']];
+(function(){const s=$('f13'),lo=80,hi=280,X=f=>20+(f-lo)/(hi-lo)*600;
+  [[3,84,116],[4,125,163],[5,163,211],[6,211,275]].forEach(b=>{el('rect',{x:X(b[1]),y:110,width:X(b[2])-X(b[1]),height:40,fill:'var(--soft)',stroke:'var(--rule)'},s);el('text',{x:(X(b[1])+X(b[2]))/2,y:134,'text-anchor':'middle'},s,'Band '+b[0]);});
+  el('line',{x1:20,y1:160,x2:620,y2:160,stroke:'var(--muted)'},s);[80,120,160,200,240,280].forEach(t=>el('text',{x:X(t),y:176,'text-anchor':t===280?'end':(t===80?'start':'middle')},s,t+' GHz'));
+  const ys={'CO(1–0)':20,'CS(2–1)':48,'HCO⁺(1–0)':20,'HCN(1–0)':34,'H40α':62,'CO(2–1)':48,'¹³CO(2–1)':20,'H30α':76};
+  lines13.forEach(l=>{const x=X(l[1]),c=l[2]==='h'?'var(--line)':'var(--tracer)';el('line',{x1:x,y1:ys[l[0]]+6,x2:x,y2:110,stroke:c,'stroke-width':l[2]==='h'?2:1.2},s);el('text',{x:x+3,y:ys[l[0]]+2,fill:c,'font-size':10.5},s,l[0]);});
+  el('text',{x:20,y:200},s).innerHTML='<tspan fill="var(--line)" font-weight="600">红：复合线</tspan>　<tspan fill="var(--tracer)" font-weight="600">青色：示踪线（分子线）</tspan>';
+  let h='<tr><th>谱线</th><th>静止频率 (GHz)</th><th>波长 (mm)</th><th>波段</th><th>12 米主波束 (″)</th></tr>';
+  lines13.slice().sort((a,b)=>a[1]-b[1]).forEach(l=>{const lam=C/(l[1]*1e9);h+=`<tr><td>${l[0]}</td><td>${l[1].toFixed(3)}</td><td>${(lam*1e3).toFixed(2)}</td><td>${l[1]<120?3:6}</td><td>${(1.13*lam/12*ARC).toFixed(1)}</td></tr>`;});
+  $('t13').innerHTML=h;})();
+
+/* 14 summary chain */
+(function(){const s=$('f14');const nodes=[
+  ['s1','天线收集毫米波','主波束：视场 25″ / 59″','o'],['s2','两两相关 → 可见度','基线决定角尺度','o'],['s5','相关器切成通道','谱窗、Hanning 平滑','o'],['s3','许多基线 + 地球自转','合成波束 θ ≈ λ/B_max','o'],
+  ['s6','流水线成像 + CLEAN','存档的图像立方','o'],['s9','两个文件：校正立方 + 响应图',TEACH?'响应 < 0.2 通常用掩膜去掉':'响应 < 0.2 排除','m'],['s7',TEACH?'零阶矩图 → 孔径':'示踪线零阶矩图 → 孔径',TEACH?'能看到谱线的区域':'2σ 扩展，5σ 种子','m'],['s8','孔径谱 S(v) = ΣI / A_beam','单位 Jy','m'],['s11','直线基线拟合，窗口积分','F（Jy km/s）','m'],['s10','噪声 + 基线误差 + 通道相关','σ_F → F ± σ_F','m']];
+  nodes.forEach((n,i)=>{const col=i<5?0:1,row=i<5?i:i-5,x=col?340:20,y=20+row*100,c=n[3]==='o'?'var(--accent)':'var(--line)';
+    const a=el('a',{href:'#'+n[0]},s);el('rect',{x:x,y:y,width:280,height:70,rx:8,fill:'var(--surface)',stroke:c,'stroke-width':1.6},a);
+    el('text',{x:x+14,y:y+30,class:'t-ink','font-size':13},a,n[1]);el('text',{x:x+14,y:y+52,'font-size':11},a,n[2]);
+    if(row<4)el('path',{d:`M${x+140} ${y+70} L${x+140} ${y+98}`,stroke:'var(--muted)','stroke-width':1.4,fill:'none','marker-end':'url(#ar)'},s);});
+  const d=el('defs',{},s);const m=el('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto'},d);el('path',{d:'M0 0L10 5L0 10z',fill:'var(--muted)'},m);
+  el('path',{d:'M300 455 C 330 455, 310 55, 340 55',stroke:'var(--muted)','stroke-width':1.4,fill:'none','marker-end':'url(#ar)'},s);})();
+})();
+
+(function(){
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild);}
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function hex2rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];}
+const ARC=206264.806, LAM=1.29e-3, N=96, FOV=8;            /* grid ±8 arcsec */
+const pix=[];for(let i=0;i<N;i++)pix.push(-FOV+(i+0.5)*2*FOV/N);
+
+/* sky models: point sources and Gaussian blobs, offsets in arcsec */
+const SKIES={
+  one:[{l:2.2,m:-1.4,S:1,w:0}],
+  two:[{l:-2.6,m:1.8,S:1,w:0},{l:3.0,m:-2.4,S:0.8,w:0}],
+  three:[{l:-3.2,m:2.6,S:1,w:0},{l:2.4,m:0.6,S:0.6,w:0},{l:-0.4,m:-3.6,S:0.35,w:0}],
+  ext:[{l:-3.5,m:2.5,S:1,w:0},{l:2.5,m:-1.5,S:3,w:5.0}]
+};
+let sky=SKIES.two;
+
+/* array: 16 antennas, seeded random positions, metres */
+function seeded(s){return function(){s=(s*16807)%2147483647;return s/2147483647;};}
+const rnd=seeded(20261128);const ants=[];
+while(ants.length<16){const r=Math.sqrt(rnd())*260,a=rnd()*2*Math.PI,x=r*Math.cos(a),y=r*Math.sin(a)*0.8;
+  if(ants.every(p=>Math.hypot(p[0]-x,p[1]-y)>16))ants.push([x,y]);}
+const pairs=[];for(let i=0;i<ants.length;i++)for(let j=i+1;j<ants.length;j++)pairs.push([i,j]);
+
+let order=[],k=0,uvs=[],dirty=new Float64Array(N*N),votes=new Float64Array(N*N),last=null,timer=null,hist=[];
+
+function shuffle(a){const r=seeded(777);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function blen(p){const a=ants[p[0]],b=ants[p[1]];return Math.hypot(a[0]-b[0],a[1]-b[1]);}
+function setOrder(){const o=$('sy-ord').value;order=pairs.slice();
+  if(o==='rand')shuffle(order);else order.sort((a,b)=>o==='short'?blen(a)-blen(b):blen(b)-blen(a));}
+
+/* visibility of the sky at (u,v) in cycles per arcsec */
+function vis(u,v){let re=0,im=0;for(const s of sky){let amp=s.S;
+    if(s.w>0){const sg=s.w/2.3548;amp*=Math.exp(-2*Math.PI*Math.PI*sg*sg*(u*u+v*v));}
+    const ph=-2*Math.PI*(u*s.l+v*s.m);re+=amp*Math.cos(ph);im+=amp*Math.sin(ph);}
+  return [re,im];}
+
+function addBaseline(){if(k>=order.length)return false;
+  const [i,j]=order[k++],a=ants[i],b=ants[j];const bx=b[0]-a[0],by=b[1]-a[1];
+  const nrot=+$('sy-rot').value?6:1,pts=[];
+  for(let h=0;h<nrot;h++){const ang=nrot>1?(-0.6+1.2*h/(nrot-1)):0,sh=nrot>1?(0.75+0.25*Math.cos(ang*1.4)):1;
+    const ux=(bx*Math.cos(ang)-by*Math.sin(ang)),uy=(bx*Math.sin(ang)+by*Math.cos(ang))*sh;
+    const u=ux/LAM/ARC,v=uy/LAM/ARC;                       /* cycles per arcsec */
+    for(const sgn of [1,-1]){const uu=sgn*u,vv=sgn*v,[re,im]=vis(uu,vv);pts.push([uu,vv,re,im]);
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const ph=2*Math.PI*(uu*pix[x]+vv*pix[y]);
+        dirty[y*N+x]+=re*Math.cos(ph)-im*Math.sin(ph);}}}
+  uvs.push(...pts);last={pair:[i,j],pts,B:Math.hypot(bx,by)};hist.push(pts[0]);return true;}
+
+function drawField(cv,f,points){const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N);
+  let mx=0;for(let q=0;q<f.length;q++)mx=Math.max(mx,Math.abs(f[q]));mx=mx||1;
+  const P=hex2rgb(css('--line')),Q=hex2rgb(css('--accent')),B=hex2rgb(css('--soft'));
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=f[(N-1-y)*N+x]/mx,c=v>=0?P:Q,t=Math.min(1,Math.abs(v));
+    const o=(y*N+x)*4;for(let ch=0;ch<3;ch++)img.data[o+ch]=Math.round(B[ch]+(c[ch]-B[ch])*t);img.data[o+3]=255;}
+  const off=document.createElement('canvas');off.width=N;off.height=N;off.getContext('2d').putImageData(img,0,0);
+  ctx.imageSmoothingEnabled=true;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(off,0,0,cv.width,cv.height);
+  if(points&&$('sy-show').checked){ctx.strokeStyle=css('--muted');ctx.lineWidth=1.4;
+    for(const s of sky){const px=(s.l+FOV)/(2*FOV)*cv.width,py=(FOV-s.m)/(2*FOV)*cv.height;ctx.beginPath();ctx.arc(px,py,7+(s.w?s.w*4:0),0,2*Math.PI);ctx.stroke();}}}
+
+function skyField(){const f=new Float64Array(N*N);for(const s of sky){const sg=s.w>0?s.w/2.3548:0.35;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d2=(pix[x]-s.l)**2+(pix[y]-s.m)**2;f[y*N+x]+=s.S*(s.w>0?1/(sg*sg):1/(0.35*0.35))*Math.exp(-0.5*d2/(sg*sg));}}
+  return f;}
+
+function render(){
+  const cs=$('sy-cSky');if($('sy-show').checked)drawField(cs,skyField(),false);else{const c=cs.getContext('2d');c.fillStyle=css('--soft');c.fillRect(0,0,cs.width,cs.height);c.fillStyle=css('--muted');c.font='12px sans-serif';c.textAlign='center';c.fillText('（已隐藏）',cs.width/2,cs.height/2);}
+  const fr=new Float64Array(N*N);
+  if(last){const [uu,vv,re,im]=last.pts[0],a=Math.hypot(re,im)||1;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const ph=2*Math.PI*(uu*pix[x]+vv*pix[y]);fr[y*N+x]=(re*Math.cos(ph)-im*Math.sin(ph))/a;}}
+  drawField($('sy-cFr'),fr,true);
+  drawField($('sy-cDi'),dirty,true);
+  /* uv plane */
+  const s=$('sy-cUV');clear(s);const um=2.2,X=u=>80+u/um*72,Y=v=>80-v/um*72;
+  el('line',{x1:8,y1:80,x2:152,y2:80,stroke:css('--rule')},s);el('line',{x1:80,y1:8,x2:80,y2:152,stroke:css('--rule')},s);
+  for(const [u,v] of uvs)el('circle',{cx:X(u),cy:Y(v),r:1.6,fill:css('--accent'),opacity:.7},s);
+  if(last)for(const [u,v] of last.pts)el('circle',{cx:X(u),cy:Y(v),r:3,fill:css('--line')},s);
+  /* array */
+  const a=$('sy-cArr');clear(a);const AX=x=>160+x/300*150,AY=y=>60-y/300*55;
+  if(last){const [i,j]=last.pair;el('line',{x1:AX(ants[i][0]),y1:AY(ants[i][1]),x2:AX(ants[j][0]),y2:AY(ants[j][1]),stroke:css('--line'),'stroke-width':2},a);}
+  ants.forEach((p,i)=>el('circle',{cx:AX(p[0]),cy:AY(p[1]),r:3.4,fill:last&&last.pair.includes(i)?css('--line'):css('--ink')},a));
+  /* readout */
+  if(last){const [uu,vv,re,im]=last.pts[0],q=Math.hypot(uu,vv),amp=Math.hypot(re,im),ph=Math.atan2(im,re)*180/Math.PI;
+    $('sy-rd').innerHTML=`已加入 <strong>${k}</strong> / ${pairs.length} 条基线（${uvs.length} 个 uv 点）· 刚加入的基线长 <strong>${last.B.toFixed(0)} m</strong> · 条纹间距 <strong>${(1/q).toFixed(2)}″</strong> · 测到的吻合度：振幅 ${amp.toFixed(2)}，相位 ${ph.toFixed(0)}°`;}
+  else $('sy-rd').innerHTML=`还没有基线。真实天空里的总流量 = ${sky.reduce((a,s)=>a+s.S,0).toFixed(2)}（任意单位）。按“加 1 条基线”开始。`;}
+
+window.__syRedraw=()=>render();
+function reset(){stop();sky=SKIES[$('sy-sky').value];setOrder();k=0;uvs=[];dirty=new Float64Array(N*N);last=null;hist=[];votes=new Float64Array(N*N);render();}
+function stop(){if(timer){clearInterval(timer);timer=null;setIconBtn($('sy-play'),'play','自动播放');}}
+$('sy-b1').addEventListener('click',()=>{addBaseline();render();});
+$('sy-b10').addEventListener('click',()=>{for(let i=0;i<10;i++)addBaseline();render();});
+$('sy-ball').addEventListener('click',()=>{stop();while(addBaseline());render();});
+$('sy-play').addEventListener('click',()=>{if(timer){stop();return;}setIconBtn($('sy-play'),'pause','暂停');
+  timer=setInterval(()=>{if(!addBaseline()){stop();}render();},350);});
+$('sy-reset').addEventListener('click',reset);
+['sky','ord','rot'].forEach(id=>$('sy-'+id).addEventListener('change',reset));
+$('sy-show').addEventListener('change',render);
+const mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',render);
+reset();for(let i=0;i<3;i++)addBaseline();render();
+})();
+
+/* uvx: one baseline, sky stripes <-> uv point */
+(function(){
+const $=id=>document.getElementById(id);
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];}
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e;}
+const ARC=206264.806,LAM=1.29e-3,FOV=8,QMAX=500/LAM/ARC;   /* cycles per arcsec at 500 m */
+let trail=[],timer=null;
+function q(){return +$('uvx-len').value/LAM/ARC;}
+function draw(){
+  const B=+$('uvx-len').value,th=+$('uvx-dir').value*Math.PI/180,qq=q(),u=qq*Math.cos(th),v=qq*Math.sin(th);
+  /* left: stripes */
+  const cv=$('uvx-sky'),ctx=cv.getContext('2d'),W=cv.width,img=ctx.createImageData(W,W);
+  const P=rgb(cssv('--line')),Qc=rgb(cssv('--accent')),S=rgb(cssv('--soft'));
+  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const l=-FOV+(x+0.5)*2*FOV/W,m=FOV-(y+0.5)*2*FOV/W,c=Math.cos(2*Math.PI*(u*l+v*m)),col=c>=0?P:Qc,t=Math.abs(c)*0.8;
+    const o=(y*W+x)*4;for(let k=0;k<3;k++)img.data[o+k]=Math.round(S[k]+(col[k]-S[k])*t);img.data[o+3]=255;}
+  ctx.putImageData(img,0,0);
+  const X=l=>(l+FOV)/(2*FOV)*W,Y=m=>(FOV-m)/(2*FOV)*W,len=qq/QMAX*7;
+  ctx.strokeStyle=cssv('--ink');ctx.fillStyle=cssv('--ink');ctx.lineWidth=2.4;
+  const x1=X(len*Math.cos(th)),y1=Y(len*Math.sin(th));
+  ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(x1,y1);ctx.stroke();
+  const ah=Math.atan2(y1-Y(0),x1-X(0));ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-9*Math.cos(ah-0.4),y1-9*Math.sin(ah-0.4));ctx.lineTo(x1-9*Math.cos(ah+0.4),y1-9*Math.sin(ah+0.4));ctx.closePath();ctx.fill();
+  ctx.font='11px "IBM Plex Mono",monospace';ctx.fillText('l →',W-30,W-8);ctx.fillText('m ↑',6,14);
+  /* right: uv plane */
+  const s=$('uvx-uv');while(s.firstChild)s.removeChild(s.firstChild);
+  const R=105,U=x=>120+x/QMAX*R,V=y=>120-y/QMAX*R;
+  el('circle',{cx:120,cy:120,r:R,fill:'none',stroke:'var(--rule)','stroke-dasharray':'3 4'},s);
+  el('line',{x1:10,y1:120,x2:230,y2:120,stroke:'var(--rule)'},s);el('line',{x1:120,y1:10,x2:120,y2:230,stroke:'var(--rule)'},s);
+  el('text',{x:226,y:114,'text-anchor':'end','font-size':11,fill:'var(--muted)'},s,'u');el('text',{x:126,y:20,'font-size':11,fill:'var(--muted)'},s,'v');
+  el('text',{x:120+R*0.72,y:120-R*0.72-4,'font-size':10,fill:'var(--muted)'},s,'500 m');
+  trail.forEach(([a,b],i)=>{const op=(i+1)/trail.length*0.5;el('circle',{cx:U(a),cy:V(b),r:2,fill:'var(--accent)',opacity:op},s);el('circle',{cx:U(-a),cy:V(-b),r:2,fill:'var(--accent)',opacity:op*0.6},s);});
+  el('line',{x1:120,y1:120,x2:U(u),y2:V(v),stroke:'var(--ink)','stroke-width':2.4},s);
+  el('circle',{cx:U(u),cy:V(v),r:5.5,fill:'var(--line)'},s);
+  el('circle',{cx:U(-u),cy:V(-v),r:5,fill:'none',stroke:'var(--line)','stroke-width':1.6},s);
+  $('uvx-rd').innerHTML=`基线 ${B} m，方向 ${(+$('uvx-dir').value)}° · u = <strong>${(u*ARC/1e3).toFixed(1)} kλ</strong>，v = <strong>${(v*ARC/1e3).toFixed(1)} kλ</strong> · 条纹间距 <strong>${(1/qq).toFixed(2)}″</strong>（每角秒 ${qq.toFixed(2)} 条）`;}
+function stop(){if(timer){clearInterval(timer);timer=null;setIconBtn($('uvx-play'),'play','播放地球自转','地球自转');}}
+$('uvx-play').addEventListener('click',()=>{if(timer){stop();return;}setIconBtn($('uvx-play'),'pause','暂停地球自转','地球自转');trail=[];
+  if(+$('uvx-dir').value>=180)$('uvx-dir').value=0;
+  timer=setInterval(()=>{const d=$('uvx-dir');let a=+d.value+1;if(a>180){stop();return;}d.value=a;
+    const th=a*Math.PI/180,qq=q();trail.push([qq*Math.cos(th),qq*Math.sin(th)]);if(trail.length>120)trail.shift();draw();},60);});
+['uvx-len','uvx-dir'].forEach(id=>$(id).addEventListener('input',()=>{if(!timer)trail=[];draw();}));
+draw();
+})();
+
+/* flow: from voltages to an image (linked panels, one clock per row) */
+(function(){
+const $=id=>document.getElementById(id);
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];}
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ARC=206264.806,LAM=1.29e-3,BASE=150;
+
+/* keep the sticky control bar below the page's own sticky step navigation */
+const fig=document.querySelector('.flow-fig'),pnav=document.querySelector('nav.steps');
+function setTop(){if(fig&&pnav)fig.style.setProperty('--flow-top',`calc(${pnav.offsetHeight}px + env(safe-area-inset-top,0px))`);}
+setTop();window.addEventListener('resize',setTop);
+
+/* crisp canvases: drawing buffer = displayed size x devicePixelRatio, drawn in CSS px */
+function fit(id){const cv=$(id),S=Math.round(cv.getBoundingClientRect().width);if(!S)return null;
+  const d=window.devicePixelRatio||1,px=Math.round(S*d);if(cv.width!==px||cv.height!==px){cv.width=px;cv.height=px;}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return [c,S,S];}
+function txt(c,s,x,y,col,al,sz,bold){c.fillStyle=col;c.font=(bold?'600 ':'')+(sz||12)+'px "IBM Plex Sans","Noto Sans SC",sans-serif';c.textAlign=al||'left';c.fillText(s,x,y);}
+
+/* ---------- stepper ---------- */
+const STAGES=[
+ ['天空的波','天空','天空中的每个点都在发出微弱的随机电磁波。来自同一个点的波前斜着向下传到两面天线，先碰到一面，稍后才碰到另一面（①）。',0,['flow-pa'],'','A'],
+ ['天线电压','天线','每面天线把收到的波变成随时间起伏的电压。两条曲线形状相同，第二条晚了一点（θ 为负时反过来，第一条晚），晚多少由路程差决定；各自还叠加了接收机噪声（②）。拖动 θ，看延迟怎样变。',0,['flow-pb'],'','A'],
+ ['相乘、平均','相关器','把每路信号看成一支旋转的箭头，电压是它的实部。相关器把一路乘以另一路的共轭，旋转抵消，每个瞬间得到复平面上的一个点；再对时间取平均（③）。平均值开始时被噪声带着乱跳，积分越久越稳定，最后停在虚线（理论值）上。',0,['flow-pp'],'','A'],
+ ['可见度','相关器','傅里叶正变换：由路程差和相关器的物理过程完成，每条基线一个系数。把其中一路移相 90° 再乘一次，得到第二个平均值；两个数合成一个复数，就是 ③ 里的粗箭头：长度是振幅，角度是相位。它在 uv 平面上占一个点（④）。',0,['flow-pp','flow-pe'],'正变换','A'],
+ ['多基线 × 自转','相关器','几十面天线两两组合得到许多条基线，每条都按 A 页的过程各出一个可见度；地球自转让每条基线的投影转动，点连成弧（⑤）。',0,['flow-q1'],'','B'],
+ ['uv 覆盖','观测结束','一次观测结束后，所有点构成 uv 覆盖（uv coverage）。中间的空洞对应天线之间的最小距离，外边界对应最长基线（⑤ 加满之后）。',0,['flow-q1'],'','B'],
+ ['网格化 + 逆 FFT','流水线成像','傅里叶逆变换：计算机成像。成像软件把每个 uv 点对应的条纹图样，按测到的振幅和相位叠加起来；⑤ 每多一个点，⑥ 就同时多叠一张条纹。',0,['flow-q1','flow-q2'],'逆变换','B'],
+ ['脏图','流水线成像','叠加的结果叫脏图（dirty image）：源的位置是亮的，周围带着一圈圈正负相间的旁瓣，因为 uv 覆盖不完整（⑥）。',0,['flow-q2'],'','B'],
+ ['CLEAN','流水线成像','CLEAN 反复找到图上最亮的点，减去一小份按脏波束（带旁瓣）形状展开的图样，并记下这个点。旁瓣随之一点点被清掉（⑥ 的残差、⑦ 的图像）。用“后退一步 / 前进一步”逐步看。',0,['flow-q5','flow-q6','flow-q3'],'','C'],
+ ['干净图像','流水线成像','把记下的点（模型）用一个光滑的高斯波束画回去，再加上剩下的残差，就是干净的图像（⑦ 结束时）。',0,['flow-q6','flow-q3'],'','C'],
+ ['每个通道','流水线成像','以上过程对每个频率通道各做一遍，每个通道得到一张图（⑧）。',0,['flow-q4'],'','C'],
+ ['数据立方','ALMA 存档','把所有通道的图按速度叠起来，就是数据立方。存档交付主波束校正前和校正后两种版本，以及主波束响应图（⑧）。',0,['flow-q4'],'','C'],
+ TEACH?['测量 F ± σ_F','你的分析','从这里开始是你自己的工作：画孔径、取谱、拟合基线、积分，得到流量和它的不确定度（第 8 到 12 步）。',1,['flow-q4'],'','C']:['测量 F ± σ_F','本论文','从这里开始才是论文自己的工作：在示踪线图上画孔径、取谱、拟合基线、积分，得到流量和它的不确定度（第 4 章）。',1,['flow-q4'],'','C']];
+let cur=0,tab='A';
+const chain=$('flow-chain'),strip=$('flow-strip');
+STAGES.forEach((s,i)=>{if(i){const a=document.createElement('span');a.className='flow-arrow';a.textContent='→';chain.appendChild(a);}
+  const b=document.createElement('button');b.type='button';b.className='flow-box'+(s[3]?' flow-us':'');b.id='flow-b'+i;
+  const t=document.createElement('span');t.textContent=s[0];b.appendChild(t);
+  if(s[5]){const g=document.createElement('span');g.className='flow-tag';g.textContent=s[5];b.appendChild(g);}
+  b.addEventListener('click',()=>go(i));chain.appendChild(b);});
+const ALLP=['flow-pa','flow-pb','flow-pp','flow-pe','flow-q1','flow-q2','flow-q5','flow-q6','flow-q3','flow-q4'];
+function setTab(t){if(t!==tab&&typeof stopB==='function')stopB();tab=t;['A','B','C'].forEach(x=>{$('flow-g'+x).hidden=t!==x;$('flow-t'+x).setAttribute('aria-selected',String(t===x));});
+  $('flow-ctlA').hidden=t!=='A';$('flow-ctlB').hidden=t==='A';
+  if(t!=='A')requestAnimationFrame(drawB);else if(reduce)requestAnimationFrame(()=>drawA(TMAX));}
+function go(i){cur=Math.max(0,Math.min(STAGES.length-1,i));
+  STAGES.forEach((s,j)=>{const b=$('flow-b'+j);b.classList.toggle('flow-on',j===cur);b.classList.toggle('flow-done',j<cur);});
+  if(STAGES[cur][6]!==tab)setTab(STAGES[cur][6]);
+  ALLP.forEach(id=>$(id).classList.toggle('flow-hi',STAGES[cur][4].includes(id)));
+  $('flow-who').textContent=STAGES[cur][1]+'：';$('flow-say').textContent=STAGES[cur][2];
+  $('flow-pos').textContent=`第 ${cur+1} / ${STAGES.length} 步`;
+  $('flow-prev').disabled=cur===0;$('flow-next').disabled=cur===STAGES.length-1;
+  const b=$('flow-b'+cur);strip.scrollTo({left:b.offsetLeft-strip.clientWidth/2+b.offsetWidth/2,behavior:reduce?'auto':'smooth'});
+  /* keep part B in a state that matches the highlighted step */
+  const want={4:0,5:B.nb,6:B.nb,7:B.nb,8:B.nb,9:B.nb+B.snaps.length-1,10:B.total-B.nch+1,11:B.total,12:B.total}[cur];
+  if(STAGES[cur][6]==='B'&&B.prog>B.nb){B.prog=B.nb;drawB();}
+  if(want!==undefined&&B.prog<want){B.prog=want;drawB();}
+  if(cur===4&&B.prog===0&&!reduce)playB(true);}
+$('flow-prev').addEventListener('click',()=>go(cur-1));
+$('flow-next').addEventListener('click',()=>go(cur+1));
+$('flow-tA').addEventListener('click',()=>go(0));
+$('flow-tB').addEventListener('click',()=>go(4));
+$('flow-tC').addEventListener('click',()=>go(8));
+
+/* ---------- part A: one baseline, one shared clock ---------- */
+const FS=40,F0=1.5,TMAX=20,HOLD=4,WIN=3.5;let SIG=1.0;
+function hash(k,s){const x=Math.sin(k*12.9898+s*78.233)*43758.5453;return x-Math.floor(x);}
+function gn(k,s){return (hash(k,s)+hash(k,s+1.7)+hash(k,s+3.1)+hash(k,s+5.3)-2)*1.73;}
+let A={};
+function mul32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function gaussR(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r());}
+function setupA(){SIG=+$('flow-ns').value;const fac=Math.pow(1+SIG*SIG,2),th=+$('flow-th').value,cyc=BASE*th/ARC/LAM,phi=2*Math.PI*cyc,K=Math.round(TMAX*FS*fac);
+  const v1=new Float32Array(K),v2=new Float32Array(K),q1=new Float32Array(K),q2=new Float32Array(K),zr=new Float32Array(K),zi=new Float32Array(K),re=new Float32Array(K),im=new Float32Array(K);
+  let sr=0,si=0;
+  const r1=mul32(11),r2=mul32(29),r3=mul32(47),r4=mul32(83);
+  /* Quadrature-noise model: antenna j carries the analytic signal a_j = e^{i(wt - phi_j)} + n_j + i m_j.
+     n_j is the receiver noise already added to the voltage in panel 2 (so Re a_j = V_j exactly); m_j is an
+     independent Gaussian of the same size on the 90-degree-shifted channel. Each dot is z = a_1 * conj(a_2);
+     its mean is e^{i phi}, and re[k], im[k] are the running means of the dots, so the thick arrow, the curves
+     and the uv point all use the same numbers. */
+  for(let k=0;k<K;k++){const t=k/FS,w=2*Math.PI*F0*t,n1=SIG*gaussR(r1),n2=SIG*gaussR(r2),m1=SIG*gaussR(r3),m2=SIG*gaussR(r4);
+    v1[k]=Math.cos(w)+n1;v2[k]=Math.cos(w-phi)+n2;q1[k]=Math.sin(w)+m1;q2[k]=Math.sin(w-phi)+m2;
+    zr[k]=v1[k]*v2[k]+q1[k]*q2[k];zi[k]=q1[k]*v2[k]-v1[k]*q2[k];
+    sr+=zr[k];si+=zi[k];re[k]=sr/(k+1);im[k]=si/(k+1);}
+  A={th,cyc,phi,K,v1,v2,q1,q2,zr,zi,re,im,fac};
+  $('flow-ra').textContent=`路程差 ${cyc.toFixed(2)} λ · 相位 ${(((phi*180/Math.PI)%360+540)%360-180).toFixed(0)}° · 理论值 cos ${Math.cos(phi).toFixed(2)}，sin ${Math.sin(phi).toFixed(2)} · 噪声 ${SIG.toFixed(1)} 倍信号，积分 ${K} 个样本${fac>1?`（是无噪声时的 ${(K/(TMAX*FS)).toFixed(1)} 倍，动画相应加速）`:''}`;
+  {const pd=BASE*Math.sin(th/ARC),deg=360*cyc,wr=((deg%360)+540)%360-180,ul=BASE/LAM;
+   $('flow-why').innerHTML=`<b>φ 从哪里来。</b>路程差 B sin θ = ${BASE} m × sin ${th.toFixed(2)}″ = ${(pd*1e3).toFixed(2)} mm = ${cyc.toFixed(2)} 个波长。${cyc>=0?'所以 V₂ 比 V₁ 落后':'源在另一侧，所以 V₂ 比 V₁ 超前，φ 为负：'} φ = 360° × ${cyc.toFixed(2)} = ${deg.toFixed(0)}°，等同于 ${wr.toFixed(0)}°。<br>`+
+     `<b>为什么只剩下 φ。</b>V₁ = e<sup>iωt</sup> 和 V₂ = e<sup>i(ωt − φ)</sup> 以同样的角速度 ω 旋转。相关器把 V₁ 乘以 V₂ 的共轭：V₁ × V₂* = e<sup>iωt</sup> × e<sup>−i(ωt − φ)</sup> = e<sup>iφ</sup>。旋转项 ωt 抵消，平均之后只剩下角度 φ：实部 cos φ = ${Math.cos(phi).toFixed(2)}，虚部 sin φ = ${Math.sin(phi).toFixed(2)}。<br>`+
+     `<b>${(ul/1e3).toFixed(0)} kλ 是什么意思。</b>它是以波长为单位的基线长度：B/λ = ${BASE} m ÷ ${(LAM*1e3).toFixed(2)} mm = ${(ul/1e3).toFixed(0)} kλ（k = 千）。这就是 uv 点到原点的距离。这条基线的条纹每隔 1/(B/λ) = ${(ARC/ul).toFixed(2)}″ 重复一次，而 φ = 360° × (B/λ) × θ：uv 点说明这条基线测的是哪一组条纹，φ 说明源落在这组条纹的什么位置。`;}}
+const clampv=(v,a)=>Math.max(-a,Math.min(a,v));
+function drawA(t){if(tab!=='A')return;
+  const ink=cssv('--ink'),mut=cssv('--muted'),acc=cssv('--accent'),red=cssv('--line'),soft=cssv('--soft'),rule=cssv('--rule');
+  const k=Math.min(A.K-1,Math.max(0,Math.floor(t*FS*A.fac)));
+  /* ① wavefronts travelling down onto two antennas */
+  {const r=fit('flow-ca');if(r){const [c,S]=r;c.fillStyle=soft;c.fillRect(0,0,S,S);
+   const al=A.th/3*0.6,dx=Math.sin(al),dy=Math.cos(al),L=0.17*S,a1=[0.3*S,0.8*S],a2=[0.72*S,0.8*S],off=(t*0.2*S)%L;
+   c.save();c.beginPath();c.rect(0,0,S,0.82*S);c.clip();
+   c.strokeStyle=mut;c.setLineDash([5,4]);c.lineWidth=1.2;
+   for(let j=-8;j<12;j++){const s=j*L+off,px=dx*s,py=dy*s,ex=dy,ey=-dx;c.beginPath();c.moveTo(px-ex*2*S,py-ey*2*S);c.lineTo(px+ex*2*S,py+ey*2*S);c.stroke();}
+   c.restore();c.setLineDash([]);
+   [a1,a2].forEach((a,i)=>{const pd=a[0]*dx+(a[1]-6)*dy,ph=((pd-off)%L+L)%L,hit=ph<4||ph>L-4,w=0.09*S;
+     c.strokeStyle=hit?red:ink;c.lineWidth=hit?3:2;c.beginPath();c.moveTo(a[0]-w,a[1]-0.05*S);c.quadraticCurveTo(a[0],a[1]+0.03*S,a[0]+w,a[1]-0.05*S);c.stroke();
+     txt(c,'天线'+(i+1),a[0],S-8,mut,'center',12);});
+   const ax=0.84*S,ay=0.14*S,al2=0.16*S,hx=ax+dx*al2,hy=ay+dy*al2;c.strokeStyle=red;c.lineWidth=2;c.beginPath();c.moveTo(ax,ay);c.lineTo(hx,hy);c.stroke();
+   c.beginPath();c.moveTo(hx,hy);c.lineTo(hx-dx*8+dy*5,hy-dy*8-dx*5);c.lineTo(hx-dx*8-dy*5,hy-dy*8+dx*5);c.closePath();c.fillStyle=red;c.fill();
+   txt(c,'传播',ax,ay-6,red,'center',12);
+   txt(c,A.th>0?'先到天线 1':(A.th<0?'先到天线 2':'同时到达'),8,18,ink,'left',12,true);}}
+  /* ② voltages scrolling: noisy traces (light), the clean wave (thick), and crest markers that move with the signal */
+  {const r=fit('flow-cb');if(r){const [c,S]=r;c.fillStyle=soft;c.fillRect(0,0,S,S);
+   const n=Math.round(WIN*FS),k0=Math.max(0,k-n),X=i=>8+(i-k0)/n*(S-16),XT=tt=>X(tt*FS),vmax=1+2.2*SIG,amp=0.17*S/vmax,yA=0.3*S,yB=0.72*S;
+   const lag=A.cyc/F0;                                   /* delay of V2 in seconds = path difference / c */
+   /* crest pairs: V1 crest at m/F0, the same crest reaches V2 at m/F0 + lag */
+   const tL=k0/FS,tR=k/FS;
+   for(let m=Math.ceil((tL-Math.max(0,lag))*F0)-1;m<=Math.floor(tR*F0)+1;m++){const t1=m/F0,t2=t1+lag;
+     const in1=t1>=tL&&t1<=tR,in2=t2>=tL&&t2<=tR;if(!in1&&!in2)continue;
+     c.strokeStyle=mut;c.globalAlpha=0.55;c.setLineDash([3,3]);c.lineWidth=1;
+     if(in1){c.beginPath();c.moveTo(XT(t1),yA-0.16*S);c.lineTo(XT(t1),yA+0.12*S);c.stroke();}
+     if(in2){c.beginPath();c.moveTo(XT(t2),yB-0.16*S);c.lineTo(XT(t2),yB+0.12*S);c.stroke();}
+     if(in1&&in2){c.setLineDash([]);c.globalAlpha=0.9;c.strokeStyle=ink;c.lineWidth=1.4;const ya=yA-0.16*S,yb=yB-0.16*S;c.beginPath();c.moveTo(XT(t1),ya);c.lineTo(XT(t2),yb);c.stroke();
+       c.fillStyle=ink;[[XT(t1),ya],[XT(t2),yb]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,3,0,2*Math.PI);c.fill();});}
+     c.globalAlpha=1;c.setLineDash([]);}
+   [[A.v1,yA,'V₁(t)',acc,0],[A.v2,yB,'V₂(t)',red,A.phi]].forEach(([v,y0,lab,col,ph])=>{
+     c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(8,y0);c.lineTo(S-8,y0);c.stroke();
+     c.strokeStyle=col;c.globalAlpha=1;c.lineWidth=1.3;c.beginPath();for(let i=k0;i<=k;i++){const y=y0-clampv(v[i],vmax)*amp;i===k0?c.moveTo(X(i),y):c.lineTo(X(i),y);}c.stroke();
+     txt(c,lab,8,y0-0.19*S,col,'left',12,true);});
+   const d=lag>=0?`V₂ 晚 ${Math.abs(A.cyc).toFixed(2)} 个周期`:`V₂ 早 ${Math.abs(A.cyc).toFixed(2)} 个周期`;
+   txt(c,'斜线：同一个波峰先后到达两面天线',8,S-8,mut,'left',11);
+   txt(c,d,S-8,0.53*S,ink,'right',12,true);}}
+  /* ③ rotating arrows (left) and voltages + running averages (right) */
+  {const r=fit('flow-cp');if(r){const [c,S]=r;c.fillStyle=soft;c.fillRect(0,0,S,S);
+   const cx=S/2,cy=S/2+2,R=0.27*S,LIM=1.6,P=(x,y)=>[cx+R*clampv(x,LIM),cy-R*clampv(y,LIM)];
+   c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(8,cy);c.lineTo(S-8,cy);c.moveTo(cx,26);c.lineTo(cx,S-24);c.stroke();
+   c.beginPath();c.arc(cx,cy,R,0,2*Math.PI);c.stroke();
+   txt(c,'实部 = cos φ',S-8,cy+16,mut,'right',12);txt(c,'虚部 = sin φ',cx+6,38,mut,'left',12);
+   /* product dots of the last few hundred samples */
+   c.fillStyle=cssv('--noise');c.globalAlpha=0.45;for(let i=Math.max(0,k-300);i<=k;i++){const [x,y]=P(A.zr[i],A.zi[i]);c.fillRect(x-1.3,y-1.3,2.6,2.6);}c.globalAlpha=1;
+   const arrow=(x0,y0,x1,y1,col,lw,dash)=>{c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.setLineDash([]);
+     const a=Math.atan2(y1-y0,x1-x0),h=4+lw*1.6;if(Math.hypot(x1-x0,y1-y0)<h)return;c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-h*Math.cos(a-0.4),y1-h*Math.sin(a-0.4));c.lineTo(x1-h*Math.cos(a+0.4),y1-h*Math.sin(a+0.4));c.closePath();c.fill();};
+   /* the two antenna arrows, tips jittered by the same noise as panel 2 */
+   const w=2*Math.PI*F0*k/FS;
+   /* faint noise-free directions, so the angle phi stays readable when noise shakes the tips */
+   [[w,acc],[w-A.phi,red]].forEach(([a,col])=>{c.strokeStyle=col;c.globalAlpha=0.35;c.lineWidth=1;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+R*Math.cos(a),cy-R*Math.sin(a));c.stroke();c.globalAlpha=1;});
+   [[A.v1[k],A.q1[k],acc,'V₁'],[A.v2[k],A.q2[k],red,'V₂']].forEach(([x,y,col,lab])=>{const [px,py]=P(x,y);
+     c.strokeStyle=col;c.globalAlpha=0.6;c.setLineDash([3,3]);c.lineWidth=1;c.beginPath();c.moveTo(px,py);c.lineTo(px,cy);c.stroke();c.setLineDash([]);c.globalAlpha=1;
+     c.fillStyle=col;c.beginPath();c.arc(px,cy,3,0,2*Math.PI);c.fill();
+     arrow(cx,cy,px,py,col,1.8);const d=Math.hypot(px-cx,py-cy)||1;txt(c,lab,px+(px-cx)/d*12,py+(py-cy)/d*12+4,col,'center',12,true);});
+   /* angle phi between the clean arrow directions */
+   {const rr=0.11*S,d=Math.atan2(Math.sin(A.phi),Math.cos(A.phi)),b2=-(w-A.phi),lo=Math.min(b2,b2-d),hi=Math.max(b2,b2-d),am=(lo+hi)/2;
+    c.strokeStyle=ink;c.lineWidth=1.2;c.beginPath();c.arc(cx,cy,rr,lo,hi);c.stroke();
+    txt(c,'φ',cx+(rr+9)*Math.cos(am),cy+(rr+9)*Math.sin(am)+4,ink,'center',12,true);}
+   /* theory e^{i phi} (dashed) and the running average = the visibility (thick) */
+   {const [tx,ty]=P(Math.cos(A.phi),Math.sin(A.phi));arrow(cx,cy,tx,ty,mut,1.4,[5,4]);}
+   {const [vx,vy]=P(A.re[k],A.im[k]),tc=cssv('--tracer');arrow(cx,cy,vx,vy,tc,3.4);
+    c.strokeStyle=tc;c.lineWidth=1.4;c.setLineDash([2,3]);c.beginPath();c.moveTo(vx,vy);c.lineTo(vx,cy);c.stroke();c.setLineDash([]);
+    c.fillStyle=tc;c.beginPath();c.moveTo(vx,cy-6);c.lineTo(vx+6,cy);c.lineTo(vx,cy+6);c.lineTo(vx-6,cy);c.closePath();c.fill();}
+   txt(c,'粗箭头：平均 = 可见度',8,18,cssv('--tracer'),'left',12,true);
+   const amp=Math.hypot(A.re[k],A.im[k]),ph=Math.atan2(A.im[k],A.re[k])*180/Math.PI;
+   txt(c,`振幅 ${amp.toFixed(2)} · 相位 ${ph.toFixed(0)}°`,S/2,S-8,ink,'center',12);}}
+  {const r=fit('flow-cq');if(r){const [c,S]=r;c.fillStyle=soft;c.fillRect(0,0,S,S);
+   /* top: real projections, newest sample at the left edge (next to the arrows), older ones flow right */
+   const n=Math.round(WIN*FS),X=i=>10+(k-i)/n*(S-18),vmax=1+2.2*SIG,amp=0.085*S/vmax,yA=0.15*S,yB=0.36*S;
+   txt(c,'电压 = 箭头的实部',8,16,ink,'left',12,true);
+   [[A.v1,yA,'V₁',acc],[A.v2,yB,'V₂',red]].forEach(([v,y0,lab,col])=>{
+     c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(10,y0);c.lineTo(S-8,y0);c.stroke();
+     c.strokeStyle=col;c.lineWidth=1.3;c.beginPath();for(let i=k;i>=Math.max(0,k-n);i--){const y=y0-clampv(v[i],vmax)*amp;i===k?c.moveTo(X(i),y):c.lineTo(X(i),y);}c.stroke();
+     c.fillStyle=col;c.beginPath();c.arc(X(k),y0-clampv(v[k],vmax)*amp,3.2,0,2*Math.PI);c.fill();
+     txt(c,lab,S-8,y0-0.09*S+4,col,'right',12,true);});
+   txt(c,'← 现在',10,0.465*S,mut,'left',12);
+   /* bottom: the real part of the thick arrow (the diamond on the real axis at left), plotted against integration time */
+   const top=0.58*S,bot=S-26,Y=v=>top+(1-(v+1.3)/2.6)*(bot-top),T=i=>10+i/A.K*(S-18),tr=cssv('--tracer');
+   txt(c,'粗箭头的实部（◆）随积分时间',8,top-8,ink,'left',12,true);
+   c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(10,Y(0));c.lineTo(S-8,Y(0));c.stroke();
+   const cv=Math.cos(A.phi);
+   c.strokeStyle=mut;c.globalAlpha=0.8;c.setLineDash([5,4]);c.lineWidth=1.2;c.beginPath();c.moveTo(10,Y(cv));c.lineTo(S-8,Y(cv));c.stroke();c.setLineDash([]);c.globalAlpha=1;
+   txt(c,'理论值 cos φ = '+cv.toFixed(2),S-8,Y(cv)+(Y(cv)>bot-14?-5:14),mut,'right',12);
+   {const stp=Math.max(1,Math.floor(A.K/700));c.strokeStyle=tr;c.lineWidth=1.8;c.beginPath();for(let i=0;i<=k;i+=stp){const y=Y(clampv(A.re[i],1.3));i?c.lineTo(T(i),y):c.moveTo(T(i),y);}c.lineTo(T(k),Y(clampv(A.re[k],1.3)));c.stroke();
+    const xk=T(k),yk=Y(clampv(A.re[k],1.3));c.fillStyle=tr;c.beginPath();c.moveTo(xk,yk-6);c.lineTo(xk+6,yk);c.lineTo(xk,yk+6);c.lineTo(xk-6,yk);c.closePath();c.fill();}
+   txt(c,`实部 ${A.re[k].toFixed(2)}`,8,S-8,ink,'left',12);
+   txt(c,'积分时间 →',S-8,S-8,mut,'right',12);}}
+  /* ④ uv point */
+  {const r=fit('flow-ce');if(r){const [c,S]=r;c.fillStyle=soft;c.fillRect(0,0,S,S);const cx=S/2,cy=S/2;
+   c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(8,cy);c.lineTo(S-8,cy);c.moveTo(cx,8);c.lineTo(cx,S-8);c.stroke();
+   txt(c,'u',S-8,cy-5,mut,'right',12);txt(c,'v',cx+5,18,mut,'left',12);
+   const bang=0.5,rr=S*0.3,px=cx+rr*Math.cos(bang),py=cy-rr*Math.sin(bang),f=Math.min(1,(k+1)/A.K);
+   c.fillStyle=red;c.beginPath();c.arc(px,py,6,0,2*Math.PI);c.fill();
+   c.strokeStyle=red;c.lineWidth=1.5;c.beginPath();c.arc(2*cx-px,2*cy-py,6,0,2*Math.PI);c.stroke();
+   /* the complex number carried by this uv point: a copy of the thick arrow of panel 3, drawn in a small dial */
+   {const tc=cssv('--tracer'),dr=0.15*S,dx0=0.25*S,dy0=0.27*S,amp=Math.hypot(A.re[k],A.im[k]),ph=Math.atan2(A.im[k],A.re[k]);
+    c.strokeStyle=mut;c.globalAlpha=0.6;c.setLineDash([2,3]);c.lineWidth=1;c.beginPath();const da=Math.atan2(py-dy0,px-dx0);c.moveTo(px-7*Math.cos(da),py-7*Math.sin(da));c.lineTo(dx0+dr*Math.cos(da),dy0+dr*Math.sin(da));c.stroke();c.setLineDash([]);c.globalAlpha=1;
+    c.fillStyle=soft;c.strokeStyle=mut;c.lineWidth=1.2;c.beginPath();c.arc(dx0,dy0,dr,0,2*Math.PI);c.fill();c.stroke();
+    c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(dx0-dr,dy0);c.lineTo(dx0+dr,dy0);c.moveTo(dx0,dy0-dr);c.lineTo(dx0,dy0+dr);c.stroke();
+    c.strokeStyle=mut;c.setLineDash([4,3]);c.lineWidth=1.2;c.beginPath();c.moveTo(dx0,dy0);c.lineTo(dx0+dr*Math.cos(A.phi),dy0-dr*Math.sin(A.phi));c.stroke();c.setLineDash([]);
+    const m=Math.min(amp,1.5),ex=dx0+dr*m*Math.cos(ph),ey=dy0-dr*m*Math.sin(ph);c.strokeStyle=tc;c.lineWidth=3;c.beginPath();c.moveTo(dx0,dy0);c.lineTo(ex,ey);c.stroke();
+    c.fillStyle=tc;c.beginPath();c.arc(ex,ey,3,0,2*Math.PI);c.fill();
+    txt(c,'可见度',dx0,dy0-dr-6,tc,'center',12,true);
+    txt(c,`振幅 ${amp.toFixed(2)} · 相位 ${(ph*180/Math.PI).toFixed(0)}°`,S/2,S-8,ink,'center',12);}
+   txt(c,`${(BASE/LAM/1e3).toFixed(0)} kλ`,px,py+20,mut,'center',12);}}
+}
+let ta=0,lastTs=0,holdA=0,pausedA=false;
+function loopA(ts){const dt=lastTs?Math.min(0.1,(ts-lastTs)/1000):0;lastTs=ts;
+  if(!pausedA){if(ta<TMAX)ta=Math.min(TMAX,ta+dt*(+$('flow-spd').value));else{holdA+=dt;if(holdA>HOLD){ta=0;holdA=0;}}}
+  drawA(ta);requestAnimationFrame(loopA);}
+$('flow-spd').addEventListener('input',()=>{$('flow-spdv').textContent=(+$('flow-spd').value).toFixed(2);});
+$('flow-ar').addEventListener('click',()=>{ta=0;holdA=0;pausedA=false;setIconBtn($('flow-ap'),'pause','暂停');if(reduce)drawA(TMAX);});
+$('flow-ap').addEventListener('click',()=>{pausedA=!pausedA;setIconBtn($('flow-ap'),pausedA?'play':'pause',pausedA?'继续':'暂停');if(reduce)drawA(TMAX);});
+$('flow-th').addEventListener('input',()=>{$('flow-thv').textContent=(+$('flow-th').value).toFixed(2);setupA();ta=0;holdA=0;if(reduce)drawA(TMAX);});
+$('flow-ns').addEventListener('input',()=>{$('flow-nsv').textContent=(+$('flow-ns').value).toFixed(1);setupA();ta=0;holdA=0;if(reduce)drawA(TMAX);});
+
+/* ---------- part B: many visibilities to an image ---------- */
+const N=80,FOV=8;const pix=[];for(let i=0;i<N;i++)pix.push(-FOV+(i+0.5)*2*FOV/N);
+const SKY=[{l:-2.5,m:1.8,S:1},{l:2.6,m:-2.2,S:0.7},{l:0.4,m:3.4,S:0.45}];
+function seeded(s){return function(){s=(s*16807)%2147483647;return s/2147483647;};}
+const rnd=seeded(31415);const ants=[];
+while(ants.length<12){const r=Math.sqrt(rnd())*150,a=rnd()*2*Math.PI,x=r*Math.cos(a),y=r*Math.sin(a);if(ants.every(p=>Math.hypot(p[0]-x,p[1]-y)>15))ants.push([x,y]);}
+const meas=[];const ROT=[-0.45,-0.15,0.15,0.45];
+for(let i=0;i<ants.length;i++)for(let j=i+1;j<ants.length;j++){const bx=ants[j][0]-ants[i][0],by=ants[j][1]-ants[i][1],grp=[];
+  ROT.forEach(g=>{const ux=bx*Math.cos(g)-by*Math.sin(g),uy=(bx*Math.sin(g)+by*Math.cos(g))*(0.8+0.2*Math.cos(2*g));grp.push([ux/LAM/ARC,uy/LAM/ARC]);});meas.push(grp);}
+const B={nb:meas.length,prog:0,timer:null};
+const frames=[new Float32Array(N*N)];let nm=0;
+{let curf=new Float32Array(N*N);meas.forEach(grp=>{const nx=Float32Array.from(curf);grp.forEach(([u,v])=>{let re=0,im=0;SKY.forEach(s=>{const p=-2*Math.PI*(u*s.l+v*s.m);re+=s.S*Math.cos(p);im+=s.S*Math.sin(p);});nm++;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const p=2*Math.PI*(u*pix[x]+v*pix[y]);nx[y*N+x]+=2*(re*Math.cos(p)-im*Math.sin(p));}});curf=nx;frames.push(nx);});}
+const fmax=frames.map(f=>{let m=0;for(const v of f)m=Math.max(m,Math.abs(v));return m||1;});
+const norm=2*nm;const dirty=frames[frames.length-1].map(v=>v/norm);
+const M=2*N-1,psf=new Float32Array(M*M),dp=2*FOV/N;
+meas.forEach(grp=>grp.forEach(([u,v])=>{for(let y=0;y<M;y++)for(let x=0;x<M;x++){psf[y*M+x]+=2*Math.cos(2*Math.PI*(u*(x-N+1)*dp+v*(y-N+1)*dp));}}));
+for(let q=0;q<M*M;q++)psf[q]/=norm;
+let qmax=0;meas.forEach(g=>g.forEach(([u,v])=>{qmax=Math.max(qmax,Math.hypot(u,v));}));
+const csig=0.45/qmax/dp;
+const SNAP=[0,1,2,3,4,6,8,12,16,24,32,45,60],snaps=[];let lastPick=-1;
+{const res=Float32Array.from(dirty),model=new Float32Array(N*N);let it=0;
+ const take=()=>{const img=new Float32Array(N*N),R=Math.ceil(4*csig);
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const m=model[y*N+x];if(!m)continue;for(let yy=Math.max(0,y-R);yy<=Math.min(N-1,y+R);yy++)for(let xx=Math.max(0,x-R);xx<=Math.min(N-1,x+R);xx++){img[yy*N+xx]+=m*Math.exp(-0.5*((xx-x)**2+(yy-y)**2)/(csig*csig));}}
+   let rms=0;for(let q=0;q<N*N;q++){img[q]+=res[q];rms+=res[q]*res[q];}snaps.push({it,img,res:Float32Array.from(res),model:Float32Array.from(model),pick:lastPick,rms:Math.sqrt(rms/(N*N))});};
+ take();
+ while(it<SNAP[SNAP.length-1]){let mi=0;for(let q=1;q<N*N;q++)if(Math.abs(res[q])>Math.abs(res[mi]))mi=q;
+   const val=0.15*res[mi],py=Math.floor(mi/N),px=mi%N;model[mi]+=val;lastPick=mi;
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){res[y*N+x]-=val*psf[(y-py+N-1)*M+(x-px+N-1)];}
+   it++;if(SNAP.includes(it))take();}}
+B.snaps=snaps;B.nch=7;B.total=B.nb+(snaps.length-1)+B.nch;
+let cmax=0;for(const v of snaps[snaps.length-1].img)cmax=Math.max(cmax,Math.abs(v));
+function beamMark(c,S){const rr=2.3548*csig/2*S/N,cx=10+rr+4,cy=S-34-rr;
+  c.fillStyle=cssv('--surface');c.globalAlpha=0.8;c.fillRect(cx-rr-6,cy-rr-6,2*rr+12,2*rr+12);c.globalAlpha=1;
+  c.strokeStyle=cssv('--ink');c.lineWidth=1.4;c.beginPath();c.ellipse(cx,cy,rr,rr,0,0,2*Math.PI);c.stroke();
+  c.save();c.beginPath();c.ellipse(cx,cy,rr,rr,0,0,2*Math.PI);c.clip();c.strokeStyle=cssv('--ink');c.globalAlpha=0.5;c.lineWidth=1;
+  for(let k=-2*rr;k<=2*rr;k+=3.5){c.beginPath();c.moveTo(cx+k-rr,cy+rr);c.lineTo(cx+k+rr,cy-rr);c.stroke();}c.restore();c.globalAlpha=1;
+  txt(c,'beam',cx+rr+8,cy+4,cssv('--ink'),'left',11,true);}
+function field(r,f,scale,showSrc){const [c,S]=r,P=rgb(cssv('--line')),Q=rgb(cssv('--accent')),Sf=rgb(cssv('--soft')),off=document.createElement('canvas');off.width=N;off.height=N;
+  const oc=off.getContext('2d'),img=oc.createImageData(N,N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=f?f[(N-1-y)*N+x]/scale:0,col=v>=0?P:Q,t=Math.min(1,Math.abs(v));const o=(y*N+x)*4;for(let k=0;k<3;k++)img.data[o+k]=Math.round(Sf[k]+(col[k]-Sf[k])*t);img.data[o+3]=255;}
+  oc.putImageData(img,0,0);c.imageSmoothingEnabled=true;c.drawImage(off,0,0,S,S);
+  if(showSrc){c.strokeStyle=cssv('--muted');c.lineWidth=1.4;SKY.forEach(s=>{c.beginPath();c.arc((s.l+FOV)/(2*FOV)*S,(FOV-s.m)/(2*FOV)*S,7,0,2*Math.PI);c.stroke();});}}
+function label(c,S,s){c.font='12px "IBM Plex Sans","Noto Sans SC",sans-serif';const tw=c.measureText(s).width;
+  c.fillStyle=cssv('--surface');c.globalAlpha=0.85;c.fillRect(S/2-tw/2-6,S-22,tw+12,18);c.globalAlpha=1;txt(c,s,S/2,S-8,cssv('--ink'),'center',12);}
+function drawB(){if(tab==='A')return;const p=B.prog,nb=Math.min(p,B.nb),mut=cssv('--muted'),red=cssv('--line'),acc=cssv('--accent'),soft=cssv('--soft'),rule=cssv('--rule');
+  {const r=fit('flow-c1');if(r){const [c,S]=r,cx=S/2,sc=(S/2-12)/qmax;c.fillStyle=soft;c.fillRect(0,0,S,S);
+   c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(6,cx);c.lineTo(S-6,cx);c.moveTo(cx,6);c.lineTo(cx,S-6);c.stroke();
+   txt(c,'u',S-8,cx-5,mut,'right',12);txt(c,'v',cx+5,18,mut,'left',12);
+   for(let b=0;b<nb;b++){const last=b===nb-1&&p<=B.nb;c.fillStyle=last?red:acc;meas[b].forEach(([u,v])=>{[1,-1].forEach(g=>{c.beginPath();c.arc(cx+g*u*sc,cx-g*v*sc,last?3.2:2,0,2*Math.PI);c.fill();});});}
+   label(c,S,`${nb} / ${B.nb} 条基线`);}}
+  {const r=fit('flow-c2');if(r){field(r,nb?frames[nb]:null,fmax[nb],true);if(nb===B.nb)beamMark(r[0],r[1]);label(r[0],r[1],nb<B.nb?'叠加中…':'脏图：源 + 旁瓣');}}
+  {const r=fit('flow-c5');if(r){const si=Math.max(0,Math.min(B.snaps.length-1,p-B.nb)),s=B.snaps[si],[c,S]=r;
+   field(r,s.res,fmax[B.nb]/norm,true);beamMark(c,S);
+   if(si>0&&s.pick>=0){const px=s.pick%N,py=Math.floor(s.pick/N),X=(px+0.5)/N*S,Y=(N-1-py+0.5)/N*S;c.strokeStyle=cssv('--ink');c.lineWidth=2;c.strokeRect(X-8,Y-8,16,16);}
+   label(c,S,si?`第 ${s.it} 次减去后的残差`:'脏图（残差的起点）');}}
+  {const r=fit('flow-c6');if(r){const si=Math.max(0,Math.min(B.snaps.length-1,p-B.nb)),s=B.snaps[si],[c,S]=r,red=cssv('--line');
+   c.fillStyle=cssv('--soft');c.fillRect(0,0,S,S);c.strokeStyle=cssv('--muted');c.lineWidth=1.4;SKY.forEach(q=>{c.beginPath();c.arc((q.l+FOV)/(2*FOV)*S,(FOV-q.m)/(2*FOV)*S,7,0,2*Math.PI);c.stroke();});
+   let n=0,tot=0;c.fillStyle=red;for(let q=0;q<N*N;q++){const m=s.model[q];if(!m)continue;n++;tot+=m;const X=(q%N+0.5)/N*S,Y=(N-1-Math.floor(q/N)+0.5)/N*S;c.fillStyle=m>0?red:cssv('--accent');c.globalAlpha=0.9;c.beginPath();c.arc(X,Y,Math.max(1.5,9*Math.sqrt(Math.abs(m))),0,2*Math.PI);c.fill();}c.globalAlpha=1;
+   if(si>0&&s.pick>=0){const X=(s.pick%N+0.5)/N*S,Y=(N-1-Math.floor(s.pick/N)+0.5)/N*S;c.strokeStyle=cssv('--ink');c.lineWidth=2;c.strokeRect(X-8,Y-8,16,16);}
+   label(c,S,n?`${n} 个位置 · 记下的总亮度 ${tot.toFixed(2)}`:'还没有记下任何点');}}
+  {const r=fit('flow-c3');if(r){const si=Math.max(0,Math.min(B.snaps.length-1,p-B.nb)),started=p>B.nb,s=B.snaps[started?si:0];
+   field(r,p>=B.nb?s.img:null,cmax,true);if(p>=B.nb)beamMark(r[0],r[1]);label(r[0],r[1],p<B.nb?'等 uv 点加完':(started?`迭代 ${s.it} · 残差 ${s.rms.toFixed(3)}`:'迭代 0'));}}
+  {const r=fit('flow-c4');if(r){const [c,S]=r;c.fillStyle=soft;c.fillRect(0,0,S,S);
+   const nc=Math.max(0,p-(B.nb+B.snaps.length-1)),prof=[0.1,0.35,0.75,1,0.75,0.35,0.1],fin=B.snaps[B.snaps.length-1].img;
+   const tile=0.46*S,stp=0.055*S,P=rgb(cssv('--line')),Sf=rgb(cssv('--soft'));
+   for(let ch=0;ch<nc;ch++){const off=document.createElement('canvas');off.width=N;off.height=N;const oc=off.getContext('2d'),im=oc.createImageData(N,N);
+     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=Math.max(0,fin[(N-1-y)*N+x]/cmax)*prof[ch],o=(y*N+x)*4;for(let k=0;k<3;k++)im.data[o+k]=Math.round(Sf[k]+(P[k]-Sf[k])*Math.min(1,v));im.data[o+3]=255;}
+     oc.putImageData(im,0,0);const ox=0.1*S+ch*stp,oy=S-0.18*S-tile-ch*stp*0.85;
+     c.save();c.globalAlpha=0.92;c.drawImage(off,ox,oy,tile,tile);c.restore();c.strokeStyle=rule;c.lineWidth=1;c.strokeRect(ox,oy,tile,tile);}
+   if(nc){txt(c,'天空 →',0.1*S,S-0.18*S+16,mut,'left',12);txt(c,'速度 ↗',0.1*S+tile+6*stp,S-0.18*S-tile-6*stp*0.85-4,mut,'right',12);}
+   label(c,S,nc?`${nc} / ${B.nch} 个通道`:'等 CLEAN 结束');}}
+  $('flow-rb').textContent=`加入基线 ${nb}/${B.nb}`;
+  const [lo,hi]=rng();$('flow-bs').disabled=Math.min(p,hi)>=hi;$('flow-bb').disabled=Math.min(p,hi)<=lo;
+  if(tab==='C'){const si=Math.max(0,Math.min(B.snaps.length-1,p-B.nb)),nc=Math.max(0,p-(B.nb+B.snaps.length-1));$('flow-rb').textContent=nc?`堆叠通道 ${nc}/${B.nch}`:`CLEAN 第 ${si}/${B.snaps.length-1} 步（迭代 ${B.snaps[si].it}）`;}}
+window.__flowRedraw=()=>{if(tab!=='A')drawB();};
+function spd(){return +$('flow-bspd').value;}
+function rng(){return tab==='C'?[B.nb,B.total]:[0,B.nb];}
+function stopB(){if(B.timer){clearTimeout(B.timer);B.timer=null;}setIconBtn($('flow-bp'),'play','播放');}
+function tickB(){const [lo,hi]=rng();if(B.prog>=hi){stopB();return;}B.prog++;drawB();if(B.prog>=hi){stopB();return;}B.timer=setTimeout(tickB,(tab==='B'?180:700)*spd());}
+function playB(on){if(!on){stopB();return;}if(B.timer)return;const [lo,hi]=rng();if(B.prog>=hi||B.prog<lo)B.prog=lo;drawB();setIconBtn($('flow-bp'),'pause','暂停');B.timer=setTimeout(tickB,300*spd());}
+$('flow-bp').addEventListener('click',()=>playB(!B.timer));
+$('flow-bs').addEventListener('click',()=>{stopB();const [lo,hi]=rng();B.prog=Math.max(lo,Math.min(hi,B.prog+1));drawB();});
+$('flow-bb').addEventListener('click',()=>{stopB();const [lo,hi]=rng();B.prog=Math.max(lo,Math.min(hi,B.prog)-1);drawB();});
+$('flow-br').addEventListener('click',()=>{stopB();B.prog=rng()[0];drawB();});
+
+/* redraw on size changes (also fires when a tab becomes visible) */
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(tab!=='A')drawB();else if(reduce)drawA(TMAX);});
+  ['flow-cb','flow-cp','flow-c1','flow-c5'].forEach(id=>ro.observe($(id)));}
+
+/* start */
+setupA();
+if(reduce){B.prog=B.total;drawA(TMAX);}
+else requestAnimationFrame(loopA);
+go(0);
+})();
+
+
+(function(){
+const $=id=>document.getElementById(id);
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];}
+const ARC=206264.806,LAM=1.29e-3,FOV=8,N=100,NB=40;
+const pix=[];for(let i=0;i<N;i++)pix.push(-FOV+(i+0.5)*2*FOV/N);
+const BL=[];for(let i=0;i<NB;i++){const B=Math.round(16*Math.pow(440/16,i/(NB-1))),ang=Math.round((i*137.508+10)%180),a=ang*Math.PI/180;BL.push({B,ang,u:B*Math.cos(a)/LAM/ARC,v:B*Math.sin(a)/LAM/ARC});}
+const EX={pt:{l:2.5,m:-1.5,w:0},ext:{l:-0.8,m:0.8,w:5}};
+function vis(src,u,v){const sg=src.w/2.3548,amp=src.w>0?Math.exp(-2*Math.PI*Math.PI*sg*sg*(u*u+v*v)):1,ph=-2*Math.PI*(u*src.l+v*src.m);return [amp*Math.cos(ph),amp*Math.sin(ph),amp];}
+let cache={};
+function build(key){const src=EX[key],frames=[new Float64Array(N*N)],strips=[null],meta=[null],scale=[1];let cur=frames[0];
+  BL.forEach(b=>{const [re,im,A]=vis(src,b.u,b.v),s=new Float64Array(N*N);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const ph=2*Math.PI*(b.u*pix[x]+b.v*pix[y]);s[y*N+x]=2*(re*Math.cos(ph)-im*Math.sin(ph));}
+    const nx=new Float64Array(N*N);let mx=0;for(let q=0;q<N*N;q++){nx[q]=cur[q]+s[q];mx=Math.max(mx,Math.abs(nx[q]),Math.abs(cur[q]));}
+    cur=nx;frames.push(nx);strips.push(s);meta.push({re,im,A,ph:Math.atan2(im,re)*180/Math.PI});scale.push(mx||1);});
+  return {frames,strips,meta,scale};}
+function paint(cv,getv,mx,src){const ctx=cv.getContext('2d'),W=cv.width,P=rgb(cssv('--line')),Q=rgb(cssv('--accent')),B=rgb(cssv('--soft')),img=ctx.createImageData(N,N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=getv((N-1-y)*N+x)/mx,c=v>=0?P:Q,tt=Math.min(1,Math.abs(v));const o=(y*N+x)*4;for(let k=0;k<3;k++)img.data[o+k]=Math.round(B[k]+(c[k]-B[k])*tt);img.data[o+3]=255;}
+  const off=document.createElement('canvas');off.width=N;off.height=N;off.getContext('2d').putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,W,W);
+  if(src){const X=l=>(l+FOV)/(2*FOV)*W,Y=m=>(FOV-m)/(2*FOV)*W;ctx.strokeStyle=cssv('--muted');ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(src.l),Y(src.m),src.w>0?src.w/2/(2*FOV)*W:6,0,2*Math.PI);ctx.stroke();}}
+function skyImg(src){const f=new Float64Array(N*N),sg=src.w>0?src.w/2.3548:0.4;for(let y=0;y<N;y++)for(let x=0;x<N;x++)f[y*N+x]=Math.exp(-0.5*((pix[x]-src.l)**2+(pix[y]-src.m)**2)/(sg*sg));return f;}
+let step=0,timer=null,anim=null;
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function text(key,s){
+  if(s===0)return key==='pt'?'第 0 步：还没有任何基线，图是空的。天空里只有一个点源（右下）。接下来每一步加一条基线，把它的条纹按测到的数加到图上。':'第 0 步：还没有任何基线，图是空的。天空里是一个半高全宽 5″ 的延展源。注意看：短基线的条纹比源宽，能“看到”整个源；长基线的条纹比源细，正负抵消，几乎什么也测不到。';
+  const b=BL[s-1],m=cache[key].meta[s],sp=1/Math.hypot(b.u,b.v);
+  let say=`第 ${s} 步：加入一条 <b>${b.B} 米</b>的基线，方向 ${b.ang}°，条纹间距 <b>${sp.toFixed(1)}″</b>。它测到的吻合度（振幅）是 <b>${m.A.toFixed(2)}</b>，相位 ${m.ph.toFixed(0)}°。`;
+  if(key==='pt'){say+='点源对任何基线都“完全吻合”，振幅总是 1：相位把条纹平移到亮纹正好穿过源。';
+    if(s===1)say+='加上去后，图上出现一组平行的亮带：源在其中一条上，但不知道是哪一条。';
+    else if(s<=4)say+='新条纹方向不同：在源的位置它也是亮的，所以那里继续变亮；在别的地方它和之前的亮带有的重合有的错开，假的亮斑开始被削弱。';
+    else if(s<=NB*0.5)say+='条纹越来越细：源的位置每一步都加亮，其他位置时加时减，源逐渐从背景中凸出来。';
+    else if(s<NB)say+='长基线的细条纹把源“削尖”：亮斑越来越小，周围的起伏越来越弱。';
+    else say+='加完全部 40 条：亮斑收缩到半高全宽约为最长基线条纹间距的两倍，这就是分辨率由最长基线决定的原因。周围剩下的正负纹路是没测到的条纹留下的旁瓣，CLEAN 会把它们清掉。';}
+  else{if(m.A>0.6)say+='条纹比源宽，整个源落在一条亮纹里，几乎完全吻合：这一步把源所在的一大片区域整体加亮。';
+    else if(m.A>0.15)say+='条纹宽度和源差不多：源的一部分在亮纹、一部分在暗纹，只吻合了一部分，这一步只把图改变了一点。';
+    else say+=`条纹比源细得多，源同时覆盖了很多亮纹和暗纹，正负相互抵消，振幅只有 ${m.A.toFixed(2)}：这条条纹几乎是空白，加上去图<b>几乎不变</b>。`;
+    if(s===NB)say+='加完全部 40 条：图像只靠前面几条短基线得到了一个大致的亮区，后面的长基线对延展源几乎没有贡献。如果最短的基线也比源“细”，连这片亮区也得不到，这就是最大可恢复尺度。';}
+  return say;}
+function drawUV(){const s=$('st-uv');while(s.firstChild)s.removeChild(s.firstChild);const NS='http://www.w3.org/2000/svg',um=1.9,X=u=>60+u/um*54,Y=v=>60-v/um*54;
+  const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);s.appendChild(e);};
+  mk('line',{x1:4,y1:60,x2:116,y2:60,stroke:cssv('--rule')});mk('line',{x1:60,y1:4,x2:60,y2:116,stroke:cssv('--rule')});
+  for(let j=0;j<step;j++){const b=BL[j],cur=j===step-1;[1,-1].forEach(g=>mk('circle',{cx:X(g*b.u),cy:Y(g*b.v),r:cur?3.4:2,fill:cur?cssv('--line'):cssv('--muted')}));}}
+function render(alpha){const key=$('st-ex').value;if(!cache[key])cache[key]=build(key);const C=cache[key],src=EX[key],mx=C.scale[step];
+  const before=step>0?C.frames[step-1]:null,strip=step>0?C.strips[step]:null;
+  paint($('st-before'),q=>before?before[q]:0,mx,src);
+  paint($('st-fr'),q=>strip?strip[q]:0,mx,src);
+  const a=(alpha==null||!before)?1:alpha;
+  paint($('st-after'),q=>before?before[q]+a*strip[q]:0,mx,src);
+  paint($('st-sky'),q=>skyImg.cached[key][q],1,null);
+  $('st-mid-t').textContent=step>0?`这一步的条纹 × ${C.meta[step].A.toFixed(2)}`:'这一步的条纹';
+  drawUV();$('st-txt').innerHTML=text(key,step);$('st-count').textContent=`第 ${step} / ${NB} 步`;
+  $('st-prev').disabled=step===0;$('st-next').disabled=step===NB;}
+skyImg.cached={pt:skyImg(EX.pt),ext:skyImg(EX.ext)};
+window.__stRedraw=()=>render(1);
+function secs(){return +$('st-speed').value;}
+function animateStep(){if(anim)cancelAnimationFrame(anim);if(reduce||step===0){render(1);return;}
+  const dur=Math.min(1600,secs()*1000*0.6),t0=performance.now(),hold=Math.min(400,secs()*150);render(0);
+  const f=now=>{const e=now-t0-hold;const x=Math.max(0,Math.min(1,e/dur)),ease=x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2;render(ease);if(x<1)anim=requestAnimationFrame(f);else anim=null;};
+  anim=requestAnimationFrame(f);}
+function stop(){if(timer){clearTimeout(timer);timer=null;setIconBtn($('st-play'),'play','自动播放');}}
+function tick(){if(step>=NB){stop();return;}step++;animateStep();timer=setTimeout(tick,secs()*1000);}
+$('st-next').addEventListener('click',()=>{stop();if(step<NB){step++;animateStep();}});
+$('st-prev').addEventListener('click',()=>{stop();if(anim){cancelAnimationFrame(anim);anim=null;}if(step>0)step--;render(1);});
+$('st-reset').addEventListener('click',()=>{stop();step=0;render(1);});
+$('st-ex').addEventListener('change',()=>{stop();step=0;render(1);});
+$('st-speed').addEventListener('input',()=>{$('st-speed-v').textContent=$('st-speed').value;});
+$('st-play').addEventListener('click',()=>{if(timer){stop();return;}if(step>=NB)step=0;setIconBtn($('st-play'),'pause','暂停');tick();});
+render(1);
+})();
+
+/* redraw the figures that read colours once, whenever the light/dark theme changes */
+(function(){const ids=[['pbl','input'],['bb','input'],['ss','input'],['ha','input'],['uvx-len','input'],['f3m','change'],['ms','input'],['hn','change'],['ci','input'],['cv','input'],['u8f','input'],['u8c','change'],['u1','input'],['po','input'],['pb2v','change'],['na','input'],['bo','change'],['sn-t','input'],['sn-cw','input'],['sn-tr','input']];
+  let pend=null;const redraw=()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=null;ids.forEach(([id,ev])=>{const e=document.getElementById(id);if(e)e.dispatchEvent(new Event(ev,{bubbles:true}));});['__heroRedraw','__flowRedraw','__stRedraw','__syRedraw'].forEach(f=>{if(window[f])window[f]();});});};
+  const mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.addEventListener)mq.addEventListener('change',redraw);
+  if(window.MutationObserver)new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});})();
+
+/* hero: uv tracks of a 40-antenna array, latitude of ALMA, source at dec -30 deg, hour angle -4 h to +4 h */
+(function(){const cv=document.getElementById('hero-uv');if(!cv)return;
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let s=20241;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  const ants=[];while(ants.length<40){const r=rnd()<0.45?Math.pow(rnd(),0.8)*160:160+Math.pow(rnd(),1.6)*900,a=rnd()*2*Math.PI,x=r*Math.cos(a),y=r*Math.sin(a);
+    if(ants.every(p=>Math.hypot(p[0]-x,p[1]-y)>15))ants.push([x,y]);}
+  const lat=-23.02*Math.PI/180,dec=-30*Math.PI/180,lam=299792458/231.9009e9,NH=49,tracks=[];let um=0;
+  for(let i=0;i<ants.length;i++)for(let j=i+1;j<ants.length;j++){const E=ants[j][0]-ants[i][0],N=ants[j][1]-ants[i][1],X=-N*Math.sin(lat),Y=E,Z=N*Math.cos(lat),tr=[];
+    for(let k=0;k<NH;k++){const H=(-4+8*k/(NH-1))*Math.PI/12,u=(Math.sin(H)*X+Math.cos(H)*Y)/lam,v=(-Math.sin(dec)*Math.cos(H)*X+Math.sin(dec)*Math.sin(H)*Y+Math.cos(dec)*Z)/lam;tr.push([u,v]);um=Math.max(um,Math.abs(u),Math.abs(v));}
+    tracks.push(tr);}
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw(frac){const W=Math.round(cv.getBoundingClientRect().width)||560,d=window.devicePixelRatio||1;if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(W*d);}
+    const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,W);
+    const pad=40,R=(W/2-pad)/um,cx=W/2,cy=W/2,rule=css('--rule'),mut=css('--muted'),tr=css('--tracer'),acc=css('--accent');
+    c.strokeStyle=rule;c.lineWidth=1;c.beginPath();c.moveTo(pad/2,cy);c.lineTo(W-pad/2,cy);c.moveTo(cx,pad/2);c.lineTo(cx,W-pad/2);c.stroke();
+    const tk=[200,400].filter(t=>t*1e3<um*1.02);c.font='11px "JetBrains Mono",ui-monospace,monospace';c.fillStyle=mut;c.textAlign='center';
+    tk.forEach(t=>{const p=t*1e3*R;c.beginPath();c.arc(cx,cy,p,0,2*Math.PI);c.setLineDash([2,4]);c.stroke();c.setLineDash([]);c.fillText(t+' kλ',cx+p*0.7071+18,cy-p*0.7071-4);});
+    c.fillText('u',W-pad/2-6,cy-6);c.fillText('v',cx+8,pad/2+8);
+    const n=Math.max(2,Math.round(frac*NH));c.lineWidth=1;
+    tracks.forEach(t=>{const len=Math.hypot(t[0][0],t[0][1]);c.strokeStyle=len<um*0.18?tr:acc;c.globalAlpha=len<um*0.18?0.55:0.32;
+      [1,-1].forEach(g=>{c.beginPath();for(let k=0;k<n;k++){const x=cx+g*t[k][0]*R,y=cy-g*t[k][1]*R;k?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});});
+    c.globalAlpha=1;}
+  let t0=null;function anim(ts){if(t0===null)t0=ts;const f=Math.min(1,(ts-t0)/1400);draw(1-Math.pow(1-f,3));if(f<1)requestAnimationFrame(anim);}
+  if(reduce)draw(1);else{draw(0.02);requestAnimationFrame(anim);}
+  window.__heroRedraw=()=>draw(1);
+  if(window.ResizeObserver)new ResizeObserver(()=>draw(1)).observe(cv);
+})();
+
+/* theme switch: light by default, remembered per viewer */
+(function(){const b=document.getElementById('theme-btn');if(!b)return;
+  const moon='<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',sun='<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
+  function sync(){const dark=document.documentElement.getAttribute('data-theme')==='dark';document.getElementById('theme-ic').innerHTML=dark?sun:moon;document.getElementById('theme-tl').textContent=dark?'浅色':'深色';b.setAttribute('aria-label',dark?'切换到浅色模式':'切换到深色模式');}
+  b.addEventListener('click',()=>{const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('primer-theme',next);}catch(e){}sync();});
+  sync();
+  if(window.MutationObserver)new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+
+/* mark the section in view in the contents sidebar; mobile drawer */
+(function(){const toc=document.getElementById('toc');if(!toc)return;const links=[...toc.querySelectorAll('a')];
+  const btn=document.getElementById('toc-btn');const setOpen=o=>{document.body.classList.toggle('toc-open',o);if(btn)btn.setAttribute('aria-expanded',String(o));};
+  if(btn)btn.addEventListener('click',()=>setOpen(!document.body.classList.contains('toc-open')));
+  links.forEach(a=>a.addEventListener('click',()=>setOpen(false)));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false);});
+  const pairs=links.map(a=>[document.getElementById(a.getAttribute('href').slice(1)),a]).filter(p=>p[0]);let cur=null,raf=0;
+  function upd(){let a=pairs[0][1];for(const [el,l] of pairs){if(el.getBoundingClientRect().top<=140)a=l;}
+    if(a===cur)return;if(cur)cur.classList.remove('on');a.classList.add('on');cur=a;
+    const r=a.getBoundingClientRect(),t=toc.getBoundingClientRect();if(r.top<t.top+40||r.bottom>t.bottom-40)toc.scrollTo({top:a.offsetTop-toc.clientHeight/2,behavior:'smooth'});}
+  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('hashchange',()=>setTimeout(upd,50));
+  window.addEventListener('resize',upd);upd();
+})();
+
+/* language menu: each language is its own page next to this one */
+(function(){const sel=document.getElementById('lang-sel');if(!sel)return;sel.addEventListener('change',()=>{location.href=sel.value+location.hash;});})();
+</script>
+
+</body>
+</html>
