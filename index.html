@@ -276,6 +276,17 @@ th{font-weight:500;color:var(--muted);font-size:13px}
 @media (max-width:520px){.parts{grid-template-columns:minmax(0,1fr)}}
 .flow-why{line-height:1.7}
 .flow-why b{font-family:var(--f-body);font-weight:500;color:var(--ink)}
+
+/* icon buttons */
+button.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.icon-btn svg{width:16px;height:16px;flex:none}
+button.icon-btn.only{width:36px;padding:0}
+.flow-barrow button.icon-btn.only{width:32px}
+.sy-ctrl button.sy-primary.icon-btn svg{stroke-width:2}
+input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
+/* bench panels: label, title, picture and caption each share one row across the panels */
+.sy-panels{row-gap:8px}
+@supports (grid-template-rows:subgrid){.sy-panel{grid-row:span 4;grid-template-rows:subgrid;gap:8px}.sy-panel .sy-cap{padding-bottom:16px}}
 </style>
 <script>(function(){var t='light';try{var s=localStorage.getItem('primer-theme');if(s==='dark'||s==='light')t=s;}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
 
@@ -641,12 +652,12 @@ th{font-weight:500;color:var(--muted);font-size:13px}
       <p class="sy-cap">Field of view ±8″. In a real observation this image is unknown. Uncheck the box to hide it.</p>
     </div>
     <div class="sy-panel">
-      <span class="sy-n">② The antenna pair just added</span><h3>Its fringe pattern</h3>
+      <span class="sy-n">② Newest pair</span><h3>Its fringe pattern</h3>
       <canvas id="sy-cFr" width="160" height="160" aria-label="Fringes of the current baseline"></canvas>
       <p class="sy-cap"><span class="k2">Red</span> is +1, <span class="k1">blue</span> is −1. The <span class="km">gray circle</span> is the position of the true source. The correlator measures how much of the sky falls on the <span class="k2">red</span> and how much on the <span class="k1">blue</span>.</p>
     </div>
     <div class="sy-panel">
-      <span class="sy-n">③ uv plane</span><h3>Which fringes have been measured</h3>
+      <span class="sy-n">③ uv plane</span><h3>Fringes measured</h3>
       <svg id="sy-cUV" viewBox="0 0 160 160" aria-label="uv coverage"></svg>
       <p class="sy-cap">Each point is one fringe pattern. The farther it is from the center, the finer the fringes, and its direction from the center is the direction of the fringes. The point just added is marked in <span class="k2">red</span>.</p>
     </div>
@@ -921,6 +932,29 @@ th{font-weight:500;color:var(--muted);font-size:13px}
 
 </div>
 <script>
+/* icon buttons (lucide shapes); label goes to aria-label and the tooltip */
+var ICON={play:'<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" fill="currentColor" stroke="none"/>',
+  pause:'<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
+  back:'<path d="M18 19V5"/><path d="M14 5 5 12l9 7Z"/>',fwd:'<path d="M6 5v14"/><path d="m10 19 9-7-9-7Z"/>',
+  prev:'<path d="m15 18-6-6 6-6"/>',next:'<path d="m9 18 6-6-6-6"/>',
+  restart:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',swap:'<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>'};
+function setIconBtn(el,name,label,text){if(!el)return;el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+ICON[name]+'</svg>'+(text?'<span>'+text+'</span>':'');
+  el.setAttribute('aria-label',label);el.title=label;el.classList.add('icon-btn');el.classList.toggle('only',!text);}
+[['flow-prev','prev','Previous step'],['flow-next','next','Next step'],['flow-ap','pause','Pause'],['flow-ar','restart','Replay from the start'],
+ ['flow-bp','play','Play'],['flow-bb','back','Step back'],['flow-bs','fwd','Step forward'],['flow-br','restart','Restart'],
+ ['st-prev','back','Step back'],['st-next','fwd','Step forward'],['st-play','play','Autoplay'],['st-reset','restart','Restart'],
+ ['sy-play','play','Autoplay'],['sy-reset','restart','Restart'],['hr','refresh','New noise'],['brg','refresh','New noise'],['sn-go','refresh','Simulate again']
+].forEach(([id,n,l])=>setIconBtn(document.getElementById(id),n,l));
+setIconBtn(document.getElementById('uvx-play'),'play','Play Earth rotation','Earth rotation');
+setIconBtn(document.getElementById('f3go'),'play','Play Earth rotation','Earth rotation');
+setIconBtn(document.getElementById('sy-b1'),'plus','Add 1 baseline','1 baseline');
+setIconBtn(document.getElementById('sy-b10'),'plus','Add 10 baselines','10');
+setIconBtn(document.getElementById('sy-ball'),'plus','Add all baselines','All');
+setIconBtn(document.getElementById('pb2t'),'swap','Switch uncorrected and corrected','Switch');
+</script>
+<script>
 (function(){
 const NS="http://www.w3.org/2000/svg";
 function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e;}
@@ -1152,9 +1186,9 @@ function draw(){if(!D)build();const n=+$('f3h').value,mode=$('f3m').value,list=m
   $('f3acap').textContent=`uv coverage (16 antennas, ${hrs.toFixed(2)} hours observed, ${npts} points)`;
   $('f3cap').innerHTML=`Dirty beam (point-source response), image width ${(W*D.pix).toFixed(2)}″; <span class="k2">red = positive</span>, <span class="k1">blue = negative</span>`;
   $('r3').innerHTML=`Observed <strong>${hrs.toFixed(2)} h</strong> (hour angle −3 h → ${(hrs-3).toFixed(2)} h) · strongest sidelobe more than 2 resolution elements from the center = <strong>${(side*100).toFixed(0)}%</strong> of the peak<br>Longest baseline ${D.bmx.toFixed(0)} m → H30α resolution about λ/B<sub>max</sub> = <strong>${D.res.toFixed(2)}″</strong> · shortest baseline ${D.bmin.toFixed(0)} m → maximum recoverable scale about 0.6 λ/B<sub>min</sub> = <strong>${(0.6*lam/D.bmin*ARC).toFixed(1)}″</strong> (schematic)`;}
-function stop(){if(timer){clearInterval(timer);timer=null;}$('f3go').textContent='▶ Play Earth rotation';}
+function stop(){if(timer){clearInterval(timer);timer=null;}setIconBtn($('f3go'),'play','Play Earth rotation','Earth rotation');}
 function play(){if(timer){stop();return;}if(RMo){$('f3h').value=NS;draw();return;}
-  $('f3h').value=1;draw();$('f3go').textContent='⏸ Pause';
+  $('f3h').value=1;draw();setIconBtn($('f3go'),'pause','Pause Earth rotation','Earth rotation');
   timer=setInterval(()=>{const n=+$('f3h').value;if(n>=NS){stop();return;}$('f3h').value=n+1;draw();},260);}
 $('cfg').addEventListener('change',()=>{stop();D=null;draw();});
 $('f3m').addEventListener('change',draw);
@@ -1633,11 +1667,11 @@ function render(){
 
 window.__syRedraw=()=>render();
 function reset(){stop();sky=SKIES[$('sy-sky').value];setOrder();k=0;uvs=[];dirty=new Float64Array(N*N);last=null;hist=[];votes=new Float64Array(N*N);render();}
-function stop(){if(timer){clearInterval(timer);timer=null;$('sy-play').textContent='Autoplay';}}
+function stop(){if(timer){clearInterval(timer);timer=null;setIconBtn($('sy-play'),'play','Autoplay');}}
 $('sy-b1').addEventListener('click',()=>{addBaseline();render();});
 $('sy-b10').addEventListener('click',()=>{for(let i=0;i<10;i++)addBaseline();render();});
 $('sy-ball').addEventListener('click',()=>{stop();while(addBaseline());render();});
-$('sy-play').addEventListener('click',()=>{if(timer){stop();return;}$('sy-play').textContent='Pause';
+$('sy-play').addEventListener('click',()=>{if(timer){stop();return;}setIconBtn($('sy-play'),'pause','Pause');
   timer=setInterval(()=>{if(!addBaseline()){stop();}render();},350);});
 $('sy-reset').addEventListener('click',reset);
 ['sky','ord','rot'].forEach(id=>$('sy-'+id).addEventListener('change',reset));
@@ -1682,8 +1716,8 @@ function draw(){
   el('circle',{cx:U(u),cy:V(v),r:5.5,fill:'var(--line)'},s);
   el('circle',{cx:U(-u),cy:V(-v),r:5,fill:'none',stroke:'var(--line)','stroke-width':1.6},s);
   $('uvx-rd').innerHTML=`Baseline ${B} m, direction ${(+$('uvx-dir').value)}° · u = <strong>${(u*ARC/1e3).toFixed(1)} kλ</strong>, v = <strong>${(v*ARC/1e3).toFixed(1)} kλ</strong> · fringe spacing <strong>${(1/qq).toFixed(2)}″</strong> (${qq.toFixed(2)} fringes per arcsec)`;}
-function stop(){if(timer){clearInterval(timer);timer=null;$('uvx-play').textContent='Earth rotation';}}
-$('uvx-play').addEventListener('click',()=>{if(timer){stop();return;}$('uvx-play').textContent='Pause';trail=[];
+function stop(){if(timer){clearInterval(timer);timer=null;setIconBtn($('uvx-play'),'play','Play Earth rotation','Earth rotation');}}
+$('uvx-play').addEventListener('click',()=>{if(timer){stop();return;}setIconBtn($('uvx-play'),'pause','Pause Earth rotation','Earth rotation');trail=[];
   if(+$('uvx-dir').value>=180)$('uvx-dir').value=0;
   timer=setInterval(()=>{const d=$('uvx-dir');let a=+d.value+1;if(a>180){stop();return;}d.value=a;
     const th=a*Math.PI/180,qq=q();trail.push([qq*Math.cos(th),qq*Math.sin(th)]);if(trail.length>120)trail.shift();draw();},60);});
@@ -1895,8 +1929,8 @@ function loopA(ts){const dt=lastTs?Math.min(0.1,(ts-lastTs)/1000):0;lastTs=ts;
   if(!pausedA){if(ta<TMAX)ta=Math.min(TMAX,ta+dt*(+$('flow-spd').value));else{holdA+=dt;if(holdA>HOLD){ta=0;holdA=0;}}}
   drawA(ta);requestAnimationFrame(loopA);}
 $('flow-spd').addEventListener('input',()=>{$('flow-spdv').textContent=(+$('flow-spd').value).toFixed(2);});
-$('flow-ar').addEventListener('click',()=>{ta=0;holdA=0;pausedA=false;$('flow-ap').textContent='Pause';if(reduce)drawA(TMAX);});
-$('flow-ap').addEventListener('click',()=>{pausedA=!pausedA;$('flow-ap').textContent=pausedA?'Resume':'Pause';if(reduce)drawA(TMAX);});
+$('flow-ar').addEventListener('click',()=>{ta=0;holdA=0;pausedA=false;setIconBtn($('flow-ap'),'pause','Pause');if(reduce)drawA(TMAX);});
+$('flow-ap').addEventListener('click',()=>{pausedA=!pausedA;setIconBtn($('flow-ap'),pausedA?'play':'pause',pausedA?'Resume':'Pause');if(reduce)drawA(TMAX);});
 $('flow-th').addEventListener('input',()=>{$('flow-thv').textContent=(+$('flow-th').value).toFixed(2);setupA();ta=0;holdA=0;if(reduce)drawA(TMAX);});
 $('flow-ns').addEventListener('input',()=>{$('flow-nsv').textContent=(+$('flow-ns').value).toFixed(1);setupA();ta=0;holdA=0;if(reduce)drawA(TMAX);});
 
@@ -1978,9 +2012,9 @@ function drawB(){if(tab==='A')return;const p=B.prog,nb=Math.min(p,B.nb),mut=cssv
 window.__flowRedraw=()=>{if(tab!=='A')drawB();};
 function spd(){return +$('flow-bspd').value;}
 function rng(){return tab==='C'?[B.nb,B.total]:[0,B.nb];}
-function stopB(){if(B.timer){clearTimeout(B.timer);B.timer=null;}$('flow-bp').textContent='Play';}
+function stopB(){if(B.timer){clearTimeout(B.timer);B.timer=null;}setIconBtn($('flow-bp'),'play','Play');}
 function tickB(){const [lo,hi]=rng();if(B.prog>=hi){stopB();return;}B.prog++;drawB();if(B.prog>=hi){stopB();return;}B.timer=setTimeout(tickB,(tab==='B'?180:700)*spd());}
-function playB(on){if(!on){stopB();return;}if(B.timer)return;const [lo,hi]=rng();if(B.prog>=hi||B.prog<lo)B.prog=lo;drawB();$('flow-bp').textContent='Pause';B.timer=setTimeout(tickB,300*spd());}
+function playB(on){if(!on){stopB();return;}if(B.timer)return;const [lo,hi]=rng();if(B.prog>=hi||B.prog<lo)B.prog=lo;drawB();setIconBtn($('flow-bp'),'pause','Pause');B.timer=setTimeout(tickB,300*spd());}
 $('flow-bp').addEventListener('click',()=>playB(!B.timer));
 $('flow-bs').addEventListener('click',()=>{stopB();const [lo,hi]=rng();B.prog=Math.max(lo,Math.min(hi,B.prog+1));drawB();});
 $('flow-bb').addEventListener('click',()=>{stopB();const [lo,hi]=rng();B.prog=Math.max(lo,Math.min(hi,B.prog)-1);drawB();});
@@ -2057,14 +2091,14 @@ function animateStep(){if(anim)cancelAnimationFrame(anim);if(reduce||step===0){r
   const dur=Math.min(1600,secs()*1000*0.6),t0=performance.now(),hold=Math.min(400,secs()*150);render(0);
   const f=now=>{const e=now-t0-hold;const x=Math.max(0,Math.min(1,e/dur)),ease=x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2;render(ease);if(x<1)anim=requestAnimationFrame(f);else anim=null;};
   anim=requestAnimationFrame(f);}
-function stop(){if(timer){clearTimeout(timer);timer=null;$('st-play').textContent='Autoplay';}}
+function stop(){if(timer){clearTimeout(timer);timer=null;setIconBtn($('st-play'),'play','Autoplay');}}
 function tick(){if(step>=NB){stop();return;}step++;animateStep();timer=setTimeout(tick,secs()*1000);}
 $('st-next').addEventListener('click',()=>{stop();if(step<NB){step++;animateStep();}});
 $('st-prev').addEventListener('click',()=>{stop();if(anim){cancelAnimationFrame(anim);anim=null;}if(step>0)step--;render(1);});
 $('st-reset').addEventListener('click',()=>{stop();step=0;render(1);});
 $('st-ex').addEventListener('change',()=>{stop();step=0;render(1);});
 $('st-speed').addEventListener('input',()=>{$('st-speed-v').textContent=$('st-speed').value;});
-$('st-play').addEventListener('click',()=>{if(timer){stop();return;}if(step>=NB)step=0;$('st-play').textContent='Pause';tick();});
+$('st-play').addEventListener('click',()=>{if(timer){stop();return;}if(step>=NB)step=0;setIconBtn($('st-play'),'pause','Pause');tick();});
 render(1);
 })();
 
