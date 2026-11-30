@@ -460,16 +460,18 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px}
   <p>换一个角度看同一件事：一条基线在天空上对应一张条纹图样，在 uv 平面上对应一个点。下面只用一条基线，左右两边是同一个东西的两种画法。</p>
   <figure>
     <div class="ctrl">
-      <label for="uvx-len">基线长度（米） <input id="uvx-len" type="range" min="15" max="500" step="1" value="120"></label>
-      <label for="uvx-dir">基线方向 <input id="uvx-dir" type="range" min="0" max="180" step="1" value="30"></label>
+      <label for="uvx-len">基线长度（米） <input id="uvx-len" type="range" min="15" max="500" step="1" value="300"></label>
+      <label for="uvx-az">基线方位角（从北起，°） <input id="uvx-az" type="range" min="0" max="180" step="1" value="53"></label>
+      <label for="uvx-dec">源的赤纬 δ（°） <input id="uvx-dec" type="range" min="-90" max="30" step="1" value="-30"></label>
+      <label for="uvx-ha">时角 H（小时） <input id="uvx-ha" type="range" min="-6" max="6" step="0.1" value="-3"></label>
       <button id="uvx-play" type="button">地球自转</button>
     </div>
     <div class="uvx-duo">
       <div class="uvx-pane"><canvas id="uvx-sky" width="240" height="240" aria-label="天空坐标中的条纹图样"></canvas><div class="uvx-cap">天空（空间坐标 l, m，±8″）：这条基线的条纹图样。箭头沿条纹的法线方向，条纹越密，箭头越长。</div></div>
-      <div class="uvx-pane"><svg id="uvx-uv" viewBox="0 0 240 240" aria-label="uv 平面中的对应点"></svg><div class="uvx-cap">uv 平面（空间频率）：同一张条纹图只是一个点和它的对称点。同一支箭头从原点画出。</div></div>
+      <div class="uvx-pane"><svg id="uvx-uv" viewBox="0 0 240 240" aria-label="uv 平面中的对应点"></svg><div class="uvx-cap">uv 平面（空间频率）：同一张条纹图只是一个点和它的对称点。同一支箭头从原点画出，ψ 是它的方向。</div></div>
     </div>
     <div class="read" id="uvx-rd"></div>
-    <figcaption>示意，H30α（λ = 1.29 mm）。条纹图样画在天空的空间坐标上；uv 点只是这张图的"标签"：离原点的距离 = 每角秒有多少条条纹，方向 = 条纹的法线方向。基线越长，条纹越密，点离原点越远。按"地球自转"，基线方向慢慢转动：左边的条纹跟着转，右边的点画出一段弧（淡色是走过的轨迹），这就是 uv 轨迹的来历。这里为了简单，只转动基线方向、长度不变，所以画出的是圆弧；真实的投影长度也会随时角变化，轨迹是椭圆（见上一张三维图右边的 uv 图）。</figcaption>
+    <figcaption>示意，H30α（λ = 1.29 mm），观测地点在 ALMA 的纬度（−23°）。条纹图样画在天空的空间坐标上。uv 点只是这张图的“标签”：离原点的距离是每角秒的条纹数，方向 ψ（从 u 轴逆时针量）是条纹的法线方向。基线越长，条纹越密，点离原点越远。按“地球自转”或拖动时角 H，地球就在源的下面转动。左边的条纹一边转，一边变疏变密；右边的点沿着一个椭圆走（淡色的点是走过的路）。椭圆的实线部分，源在地平线以上，可以观测；虚线部分，源在地平线以下，测不到。空心圈是对称点 (−u, −v)，它沿另一个对称的椭圆走。椭圆的形状由赤纬 δ 决定：短轴是长轴的 |sin δ| 倍。δ 接近 0 时，椭圆几乎压成一条线段。只有源正好在天极（δ = −90°）时，轨迹才是正圆，这种情况很少见。基线的南北分量还会让椭圆离开原点。</figcaption>
   </figure>
   <div class="eq">θ<sub>beam</sub> ≈ λ / B<sub>max</sub><small>B<sub>max</sub> 最长基线；ALMA 实际给出的波束还取决于加权方式，这里取量级</small></div>
   <figure>
@@ -1694,11 +1696,17 @@ const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).tri
 function rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];}
 const NS="http://www.w3.org/2000/svg";
 function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e;}
-const ARC=206264.806,LAM=1.29e-3,FOV=8,QMAX=500/LAM/ARC;   /* cycles per arcsec at 500 m */
+const ARC=206264.806,LAM=1.29e-3,FOV=8,QMAX=500/LAM/ARC,LAT=-23.02*Math.PI/180,RAD=Math.PI/180;   /* cycles per arcsec at 500 m */
+const f=(x,d)=>x.toFixed(d).replace('-','−'),sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1);
 let trail=[],timer=null;
-function q(){return +$('uvx-len').value/LAM/ARC;}
+/* general case: baseline on the ground (azimuth from north), source at declination dec, hour angle H */
+function geo(){const B=+$('uvx-len').value,A=+$('uvx-az').value*RAD,E=B*Math.sin(A),N=B*Math.cos(A);
+  return {B,E,X:-N*Math.sin(LAT),Y:E,Z:N*Math.cos(LAT),dec:+$('uvx-dec').value*RAD};}
+function uvAt(g,H){const u=(Math.sin(H)*g.X+Math.cos(H)*g.Y)/LAM/ARC,
+  v=(-Math.sin(g.dec)*Math.cos(H)*g.X+Math.sin(g.dec)*Math.sin(H)*g.Y+Math.cos(g.dec)*g.Z)/LAM/ARC;
+  const e=Math.asin(Math.sin(LAT)*Math.sin(g.dec)+Math.cos(LAT)*Math.cos(g.dec)*Math.cos(H))/RAD;return [u,v,e];}
 function draw(){
-  const B=+$('uvx-len').value,th=+$('uvx-dir').value*Math.PI/180,qq=q(),u=qq*Math.cos(th),v=qq*Math.sin(th);
+  const g=geo(),Hh=+$('uvx-ha').value,[u,v,elv]=uvAt(g,Hh*Math.PI/12),qq=Math.hypot(u,v),th=Math.atan2(v,u);
   /* left: stripes */
   const cv=$('uvx-sky'),ctx=cv.getContext('2d'),W=cv.width,img=ctx.createImageData(W,W);
   const P=rgb(cssv('--line')),Qc=rgb(cssv('--accent')),S=rgb(cssv('--soft'));
@@ -1708,8 +1716,8 @@ function draw(){
   const X=l=>(l+FOV)/(2*FOV)*W,Y=m=>(FOV-m)/(2*FOV)*W,len=qq/QMAX*7;
   ctx.strokeStyle=cssv('--ink');ctx.fillStyle=cssv('--ink');ctx.lineWidth=2.4;
   const x1=X(len*Math.cos(th)),y1=Y(len*Math.sin(th));
-  ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(x1,y1);ctx.stroke();
-  const ah=Math.atan2(y1-Y(0),x1-X(0));ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-9*Math.cos(ah-0.4),y1-9*Math.sin(ah-0.4));ctx.lineTo(x1-9*Math.cos(ah+0.4),y1-9*Math.sin(ah+0.4));ctx.closePath();ctx.fill();
+  if(len>0.3){ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(x1,y1);ctx.stroke();
+  const ah=Math.atan2(y1-Y(0),x1-X(0));ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-9*Math.cos(ah-0.4),y1-9*Math.sin(ah-0.4));ctx.lineTo(x1-9*Math.cos(ah+0.4),y1-9*Math.sin(ah+0.4));ctx.closePath();ctx.fill();}
   ctx.font='11px "IBM Plex Mono",monospace';ctx.fillText('l →',W-30,W-8);ctx.fillText('m ↑',6,14);
   /* right: uv plane */
   const s=$('uvx-uv');while(s.firstChild)s.removeChild(s.firstChild);
@@ -1718,17 +1726,31 @@ function draw(){
   el('line',{x1:10,y1:120,x2:230,y2:120,stroke:'var(--rule)'},s);el('line',{x1:120,y1:10,x2:120,y2:230,stroke:'var(--rule)'},s);
   el('text',{x:226,y:114,'text-anchor':'end','font-size':11,fill:'var(--muted)'},s,'u');el('text',{x:126,y:20,'font-size':11,fill:'var(--muted)'},s,'v');
   el('text',{x:120+R*0.72,y:120-R*0.72-4,'font-size':10,fill:'var(--muted)'},s,'500 m');
-  trail.forEach(([a,b],i)=>{const op=(i+1)/trail.length*0.5;el('circle',{cx:U(a),cy:V(b),r:2,fill:'var(--accent)',opacity:op},s);el('circle',{cx:U(-a),cy:V(-b),r:2,fill:'var(--accent)',opacity:op*0.6},s);});
+  /* full 24 h track: solid where the source is above the horizon, dotted where it is below */
+  for(const sgn of [1,-1]){let seg=[],up=null;const flush=()=>{if(seg.length>1)el('polyline',{points:seg.join(' '),fill:'none',stroke:'var(--line)','stroke-width':up?1.6:1.1,'stroke-dasharray':up?'':'1.5 3.5',opacity:(up?0.75:0.5)*(sgn>0?1:0.55)},s);};
+    for(let h=-12;h<=12.001;h+=0.1){const [a,b,e]=uvAt(g,h*Math.PI/12),p=U(sgn*a).toFixed(1)+','+V(sgn*b).toFixed(1);
+      if(up!==null&&(e>0)!==up){seg.push(p);flush();seg=[p];}else seg.push(p);up=e>0;}flush();}
+  trail.forEach(([a,b],i)=>{const op=(i+1)/trail.length*0.6;el('circle',{cx:U(a),cy:V(b),r:2,fill:'var(--accent)',opacity:op},s);el('circle',{cx:U(-a),cy:V(-b),r:2,fill:'var(--accent)',opacity:op*0.6},s);});
+  /* direction psi of the uv point, counted from the u axis */
+  let psi=th/RAD;if(psi<0)psi+=360;
+  if(qq/QMAX*R>26){const r=18,ex=120+r*Math.cos(th),ey=120-r*Math.sin(th);
+    el('path',{d:`M${120+r},120 A${r},${r} 0 ${psi>180?1:0} 0 ${ex.toFixed(1)},${ey.toFixed(1)}`,fill:'none',stroke:'var(--ink2)','stroke-width':1.2},s);
+    const mid=psi*RAD/2;el('text',{x:120+(r+9)*Math.cos(mid),y:120-(r+9)*Math.sin(mid)+4,'text-anchor':'middle','font-size':11,fill:'var(--ink2)'},s,'ψ');}
   el('line',{x1:120,y1:120,x2:U(u),y2:V(v),stroke:'var(--ink)','stroke-width':2.4},s);
-  el('circle',{cx:U(u),cy:V(v),r:5.5,fill:'var(--line)'},s);
+  el('circle',{cx:U(u),cy:V(v),r:5.5,fill:elv>0?'var(--line)':'var(--soft)',stroke:'var(--line)','stroke-width':elv>0?0:1.6},s);
   el('circle',{cx:U(-u),cy:V(-v),r:5,fill:'none',stroke:'var(--line)','stroke-width':1.6},s);
-  $('uvx-rd').innerHTML=`基线 ${B} m，方向 ${(+$('uvx-dir').value)}° · u = <strong>${(u*ARC/1e3).toFixed(1)} kλ</strong>，v = <strong>${(v*ARC/1e3).toFixed(1)} kλ</strong> · 条纹间距 <strong>${(1/qq).toFixed(2)}″</strong>（每角秒 ${qq.toFixed(2)} 条）`;}
+  const lab={'font-size':10.5,fill:'var(--ink2)'};
+  el('text',Object.assign({x:8,y:18},lab),s,'δ = '+f(g.dec/RAD,0)+'°');
+  el('text',Object.assign({x:8,y:32},lab),s,'H = '+sg(Hh)+' h');
+  el('text',Object.assign({x:8,y:232},lab),s,elv>0?'仰角 '+f(elv,0)+'°':'地平线下');
+  const B=g.B,A=+$('uvx-az').value,d=g.dec/RAD,el_=elv,bp=qq*LAM*ARC;
+  $('uvx-rd').innerHTML=(el=>`基线 ${B} m，方位角 ${A}° · δ = ${f(d,0)}°，H = ${sg(Hh)} h，仰角 ${f(el,0)}°${el<0?'（源在地平线下）':''} · 投影长度 ${bp.toFixed(0)} m · u = <strong>${f(u*ARC/1e3,1)} kλ</strong>，v = <strong>${f(v*ARC/1e3,1)} kλ</strong>，ψ = ${psi.toFixed(0)}° · 条纹间距 <strong>${(1/qq).toFixed(2)}″</strong>（每角秒 ${qq.toFixed(2)} 条）`)(el_);}
 function stop(){if(timer){clearInterval(timer);timer=null;setIconBtn($('uvx-play'),'play','播放地球自转','地球自转');}}
 $('uvx-play').addEventListener('click',()=>{if(timer){stop();return;}setIconBtn($('uvx-play'),'pause','暂停地球自转','地球自转');trail=[];
-  if(+$('uvx-dir').value>=180)$('uvx-dir').value=0;
-  timer=setInterval(()=>{const d=$('uvx-dir');let a=+d.value+1;if(a>180){stop();return;}d.value=a;
-    const th=a*Math.PI/180,qq=q();trail.push([qq*Math.cos(th),qq*Math.sin(th)]);if(trail.length>120)trail.shift();draw();},60);});
-['uvx-len','uvx-dir'].forEach(id=>$(id).addEventListener('input',()=>{if(!timer)trail=[];draw();}));
+  if(+$('uvx-ha').value>=6)$('uvx-ha').value=-6;
+  timer=setInterval(()=>{const d=$('uvx-ha');let h=Math.round((+d.value+0.1)*10)/10;if(h>6){stop();return;}d.value=h;
+    const [a,b]=uvAt(geo(),h*Math.PI/12);trail.push([a,b]);if(trail.length>130)trail.shift();draw();},60);});
+['uvx-len','uvx-az','uvx-dec','uvx-ha'].forEach(id=>$(id).addEventListener('input',()=>{if(!timer)trail=[];draw();}));
 draw();
 })();
 
